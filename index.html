@@ -82,6 +82,21 @@
             border-left: 3px solid #C59B27;
             padding-left: 8px;
         }
+        /* Surlignage code couleur des citations exactes dans le texte intégral */
+        .quote-inline {
+            border-bottom-width: 2.5px;
+            border-bottom-style: solid;
+            border-radius: 3px;
+            padding: 1px 2px;
+            transition: all 0.2s ease;
+            cursor: pointer;
+        }
+        .quote-inline:hover,
+        .quote-inline.quote-focused {
+            filter: brightness(0.95);
+            box-shadow: 0 0 0 2px rgba(26, 34, 56, 0.28);
+            font-weight: 600;
+        }
         /* Effet flou pour le mode Cache-Analyse */
         .blur-target {
             transition: filter 0.25s ease, opacity 0.25s ease;
@@ -98,19 +113,12 @@
             user-select: auto;
             opacity: 1;
         }
-        /* Carte Flashcard 3D */
-        .perspective-1000 {
-            perspective: 1000px;
-        }
-        .transform-style-3d {
-            transform-style: preserve-3d;
-            transition: transform 0.55s cubic-bezier(0.4, 0.2, 0.2, 1);
-        }
-        .backface-hidden {
-            backface-visibility: hidden;
-        }
-        .rotate-y-180 {
-            transform: rotateY(180deg);
+        /* Style feuille de brouillon lignée pour le mode Prise de notes */
+        .draft-paper {
+            background-color: #FFFDF9;
+            background-image: linear-gradient(to bottom, transparent 27px, rgba(26, 34, 56, 0.06) 28px);
+            background-size: 100% 28px;
+            line-height: 28px;
         }
     </style>
 </head>
@@ -134,8 +142,8 @@
                 </div>
             </div>
 
-            <!-- Indicateur de progression sauvegardée + Bouton Chrono rapide -->
-            <div class="flex items-center gap-3">
+            <!-- Indicateur de progression sauvegardée + Bouton Entraînement rapide -->
+            <div class="flex items-center gap-2 sm:gap-3">
                 <div class="hidden md:flex flex-col items-end mr-2">
                     <span class="text-[11px] text-parchment/70 uppercase tracking-wider">Progression révision</span>
                     <div class="flex items-center gap-2">
@@ -147,7 +155,7 @@
                 </div>
                 <button onclick="switchTab('chrono')" class="flex items-center gap-2 bg-terracotta hover:bg-terracottaDark text-white text-xs sm:text-sm font-medium px-3.5 py-2 rounded-xl transition shadow-sm">
                     <i data-lucide="timer" class="w-4 h-4"></i>
-                    <span id="header-timer-badge">Chrono 12'</span>
+                    <span id="header-timer-badge">Brouillon 30' & Oral 12'</span>
                 </button>
             </div>
         </div>
@@ -157,7 +165,7 @@
             <div class="max-w-7xl mx-auto px-4 sm:px-6 flex space-x-1 sm:space-x-2 py-1.5 min-w-max">
                 <button data-tab="methode" onclick="switchTab('methode')" class="nav-btn active flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium transition">
                     <i data-lucide="compass" class="w-4 h-4"></i>
-                    <span>Méthode & Séquence</span>
+                    <span>Méthode & Brouillon 30'</span>
                 </button>
                 <button data-tab="lettre10" onclick="switchTab('lettre10')" class="nav-btn flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium transition">
                     <span class="w-2 h-2 rounded-full bg-terracotta"></span>
@@ -176,11 +184,11 @@
                 </button>
                 <button data-tab="quiz" onclick="switchTab('quiz')" class="nav-btn flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium transition">
                     <i data-lucide="brain-circuit" class="w-4 h-4"></i>
-                    <span>Flashcards & Quiz</span>
+                    <span>Flashcards</span>
                 </button>
                 <button data-tab="chrono" onclick="switchTab('chrono')" class="nav-btn flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium transition">
                     <i data-lucide="mic" class="w-4 h-4"></i>
-                    <span>Simulation Oral</span>
+                    <span>Entraînement (30' + 12')</span>
                 </button>
             </div>
         </nav>
@@ -199,8 +207,20 @@
     <!-- BASE DE DONNÉES PÉDAGOGIQUE COMPLÈTE & LOGIQUE APPLICATIVE -->
     <script>
         // =========================================================================
-        // 1. DONNÉES COMPLÈTES DES 3 TEXTES (EXACTEMENT CONFORMES AU PDF)
+        // 1. DONNÉES COMPLÈTES DES 3 TEXTES (DÉLIMITÉS PAR PREMIERS ET DERNIERS MOTS)
         // =========================================================================
+        // Palette de code couleur distincte pour relier chaque citation du texte à son analyse
+        const QUOTE_COLOR_PALETTE = [
+            { id: 'c0', label: 'Corail', bg: 'rgba(225, 29, 72, 0.14)', border: '#E11D48', text: '#9F1239' },
+            { id: 'c1', label: 'Ambre', bg: 'rgba(217, 119, 6, 0.16)', border: '#D97706', text: '#92400E' },
+            { id: 'c2', label: 'Émeraude', bg: 'rgba(5, 150, 105, 0.15)', border: '#059669', text: '#065F46' },
+            { id: 'c3', label: 'Bleu roi', bg: 'rgba(37, 99, 235, 0.14)', border: '#2563EB', text: '#1E40AF' },
+            { id: 'c4', label: 'Violet', bg: 'rgba(124, 58, 237, 0.14)', border: '#7C3AED', text: '#5B21B6' },
+            { id: 'c5', label: 'Cyan', bg: 'rgba(8, 145, 178, 0.15)', border: '#0891B2', text: '#155E75' },
+            { id: 'c6', label: 'Magenta', bg: 'rgba(192, 38, 211, 0.14)', border: '#C026D3', text: '#86198F' },
+            { id: 'c7', label: 'Olive', bg: 'rgba(101, 163, 13, 0.16)', border: '#65A30D', text: '#3F6212' }
+        ];
+
         const LETTERS_DATA = {
             lettre10: {
                 id: 'lettre10',
@@ -217,7 +237,7 @@
                         text: `Je suis enfin arrivée à cette Terre, l'objet de mes désirs, mon cher Aza, mais je n'y vois encore rien qui m'annonce le bonheur que je m'en étais promis, tout ce qui s'offre à mes yeux me frappe, me surprend, m'étonne, et ne me laisse qu'une impression vague, une perplexité stupide, dont je ne cherche pas même à me délivrer ; mes erreurs répriment mes jugements, je demeure incertaine, je doute presque de ce que je vois.`
                     },
                     {
-                        mvtIndex: 0,
+                        mvtIndex: 1,
                         text: `À peine étions-nous sortis de la maison flottante, que nous sommes entrés dans une ville bâtie sur le rivage de la mer¹. Le peuple qui nous suivait en foule me paraît être de la même Nation que le Cacique, et les maisons n'ont aucune ressemblance avec celles des villes du Soleil : si celles-là les surpassent en beauté par la richesse de leurs ornements, celles-ci sont fort au-dessus par les prodiges dont elles sont remplies.`
                     },
                     {
@@ -247,92 +267,124 @@
                     presentation: "En 1747, Françoise de Graffigny publie les Lettres d'une Péruvienne, un roman épistolaire monodique (à une seule voix) qui connaît un immense succès européen. Elle y met en scène Zilia, une jeune princesse inca arrachée à son fiancé Aza et à sa patrie par les conquistadors espagnols, puis recueillie en mer par un chevalier français bienveillant, Déterville.",
                     situation: "Dans cette Lettre X, Zilia vient tout juste de débarquer en France, à Marseille, après une longue traversée. Elle écrit à Aza (à l'aide de ses quipus, cordelettes nouées) pour lui relater ses toutes premières impressions face à ce monde inconnu et sa découverte stupéfiante d'un objet banal pour les Européens : le miroir.",
                     problematique: "En quoi cette première confrontation avec la France dépasse-t-elle le simple choc visuel pour provoquer chez Zilia une véritable crise de la raison et une remise en question de ses propres savoirs ?",
-                    annoncePlan: "Nous étudierons ce texte en trois mouvements : d'abord, le débarquement en France marqué par la désillusion et le regard naïf (du début à « dont elles sont remplies ») ; ensuite, l'expérience sensorielle et déroutante du miroir (« En entrant dans la chambre » à « fort loin de moi ») ; enfin, le trouble philosophique et l'humiliation intellectuelle de la narratrice (« Ces prodiges troublent la raison » jusqu'à la fin)."
+                    annoncePlan: "Nous étudierons ce texte en trois mouvements : d'abord, la désillusion et la sidération sensorielle dès le premier regard (de « Je suis enfin arrivée… » à « …doute presque de ce que je vois. ») ; ensuite, le débarquement dans la ville et l'épreuve optique du miroir (de « À peine étions-nous sortis… » à « …fort près et fort loin de moi. ») ; enfin, le trouble philosophique et l'humiliation intellectuelle de la narratrice (de « Ces prodiges troublent la raison… » à « …plus savants que tous nos Amautas. »)."
+                },
+                notesIntro: {
+                    accroche: "XVIIIe Lumières → procédé du « regard étranger » (cf. Montesquieu, Lettres persanes, 1721) pour décentrer point de vue européen.",
+                    auteurOeuvre: "Françoise de Graffigny, Lettres d'une Péruvienne (1747) → roman épistolaire monodique. Zilia (princesse inca enlevée, séparée d'Aza, recueillie par Déterville).",
+                    situation: "Débarquement en France (Marseille) → 1res impressions écrites à Aza (quipus) + découverte du miroir.",
+                    problematique: "Comment la découverte de la France dépasse-t-elle le simple choc visuel pour provoquer une crise de la raison et interroger les savoirs ?",
+                    plan: "Mvt 1 (« Je suis enfin arrivée… » → « …doute presque de ce que je vois. ») : Désillusion & sidération | Mvt 2 (« À peine étions-nous sortis… » → « …fort près et fort loin de moi. ») : Ville & choc du miroir | Mvt 3 (« Ces prodiges troublent la raison… » → « …plus savants que tous nos Amautas. ») : Trouble philosophique & humiliation."
                 },
                 movements: [
                     {
-                        title: "Mouvement 1 : L'arrivée en France, entre désillusion et regard ethnologique naïf",
-                        lines: "De « Je suis enfin arrivée » à « dont elles sont remplies »",
-                        idea: "L'arrivée tant attendue ne procure pas le bonheur espéré mais plonge Zilia dans une sidération cognitive face à un univers qu'elle déchiffre à travers ses propres repères incas.",
+                        title: "Mouvement 1 : Désillusion et sidération sensorielle dès l'arrivée",
+                        lines: "De « Je suis enfin arrivée… » à « …doute presque de ce que je vois. »",
+                        draftBounds: "« Je suis enfin arrivée… » → « …doute presque de ce que je vois. »",
+                        idea: "L'arrivée tant attendue ne procure pas le bonheur espéré mais plonge Zilia dans une paralysie intellectuelle et un doute radical face à un monde indéchiffrable.",
+                        draftIdea: "Désillusion immédiate à l'arrivée → sidération des sens → doute cartésien et perte des repères.",
                         points: [
                             {
+                                textMatches: ["Je suis enfin arrivée à cette Terre, l'objet de mes désirs, mon cher Aza, mais je n'y vois encore rien qui m'annonce le bonheur"],
                                 quote: "« Je suis enfin arrivée à cette Terre, l'objet de mes désirs, mon cher Aza, mais je n'y vois encore rien qui m'annonce le bonheur »",
                                 device: "Antithèse articulée par la conjonction « mais » + apostrophe affective (« mon cher Aza »)",
-                                analysis: "L'adverbe « enfin » traduit une longue attente, immédiatement brisée par le « mais » de restriction. Le contraste entre « l'objet de mes désirs » et « rien qui m'annonce le bonheur » installe d'emblée le thème de la désillusion."
+                                analysis: "L'adverbe « enfin » traduit une longue attente, immédiatement brisée par le « mais » de restriction. Le contraste entre « l'objet de mes désirs » et « rien qui m'annonce le bonheur » installe d'emblée le thème de la désillusion.",
+                                noteLine: "« enfin arrivée [...] mais je n'y vois encore rien » → Antithèse + « mais » + apostrophe « mon cher Aza » → Désillusion immédiate."
                             },
                             {
+                                textMatches: ["me frappe, me surprend, m'étonne", "une impression vague, une perplexité stupide"],
                                 quote: "« me frappe, me surprend, m'étonne [...] une impression vague, une perplexité stupide »",
                                 device: "Gradation ternaire ascendante + oxymore (« perplexité stupide »)",
-                                analysis: "La succession rapide des trois verbes d'action montre que Zilia est submergée par les stimuli extérieurs. L'adjectif « stupide » (au sens étymologique de frappé de stupeur, paralysé) souligne la suspension de ses facultés intellectuelles."
+                                analysis: "La succession rapide des trois verbes d'action montre que Zilia est submergée par les stimuli extérieurs. L'adjectif « stupide » (au sens étymologique de frappé de stupeur, paralysé) souligne la suspension de ses facultés intellectuelles.",
+                                noteLine: "« frappe, surprend, étonne » + « perplexité stupide » → Gradation 3 + oxymore (étym. = paralysée) → Sidération cognitive."
                             },
                             {
+                                textMatches: ["mes erreurs répriment mes jugements, je demeure incertaine, je doute presque de ce que je vois"],
                                 quote: "« mes erreurs répriment mes jugements, je demeure incertaine, je doute presque de ce que je vois »",
                                 device: "Champ lexical de l'incertitude et de la crise cognitive + rythme saccadé (parataxe)",
-                                analysis: "Zilia fait l'expérience d'un doute quasi cartésien : ses sens la trompent, sa raison est mise en échec. Le regard étranger est ici un regard humble et lucide sur ses propres limites."
-                            },
-                            {
-                                quote: "« la maison flottante » / « le Cacique » / « les villes du Soleil »",
-                                device: "Périphrases et comparaisons culturelles (ethnocentrisme inversé)",
-                                analysis: "Ne connaissant pas les mots français (navire, capitaine/Déterville), Zilia nomme la réalité européenne avec son lexique inca. Le lecteur français redécouvre ainsi son propre quotidien avec un œil neuf : c'est le procédé de la défamiliarisation."
-                            },
-                            {
-                                quote: "« si celles-là les surpassent en beauté [...], celles-ci sont fort au-dessus par les prodiges »",
-                                device: "Parallélisme comparatif et antithèse esthétique / technique",
-                                analysis: "Zilia ébauche une première réflexion comparatiste : elle reconnaît la supériorité esthétique et morale de l'architecture inca (« richesse de leurs ornements »), tout en pressentant la maîtrise technique mystérieuse des Européens (« prodiges »)."
+                                analysis: "Zilia fait l'expérience d'un doute quasi cartésien : ses sens la trompent, sa raison est mise en échec. Le regard étranger est ici un regard humble et lucide sur ses propres limites.",
+                                noteLine: "« erreurs / incertaine / doute » → Ch. lex. incertitude + parataxe → Doute cartésien, perte de repères."
                             }
                         ]
                     },
                     {
-                        title: "Mouvement 2 : L'épreuve du miroir ou la mise en échec des sens",
-                        lines: "De « En entrant dans la chambre » à « fort loin de moi »",
-                        idea: "La découverte du miroir prend l'allure d'une scène de théâtre comique et pathétique où l'illusion d'optique piège le cœur et l'esprit de la jeune femme.",
+                        title: "Mouvement 2 : Regard naïf sur la ville et l'épreuve optique du miroir",
+                        lines: "De « À peine étions-nous sortis… » à « …fort près et fort loin de moi. »",
+                        draftBounds: "« À peine étions-nous sortis… » → « …fort près et fort loin de moi. »",
+                        idea: "De l'entrée dans la ville portuaire jusqu'à la scène théâtrale du miroir, Zilia déchiffre la France avec ses repères incas et voit ses sens piégés par l'illusion d'optique.",
+                        draftIdea: "Défamiliarisation (lexique inca) → scène théâtrale du miroir (solitude affective, choc physique, paradoxe optique).",
                         points: [
                             {
+                                textMatches: ["la maison flottante", "le Cacique", "des villes du Soleil"],
+                                quote: "« la maison flottante » / « le Cacique » / « les villes du Soleil »",
+                                device: "Périphrases et comparaisons culturelles (ethnocentrisme inversé)",
+                                analysis: "Ne connaissant pas les mots français (navire, capitaine/Déterville), Zilia nomme la réalité européenne avec son lexique inca. Le lecteur français redécouvre ainsi son propre quotidien avec un œil neuf : c'est le procédé de la défamiliarisation.",
+                                noteLine: "« maison flottante », « Cacique » → Périphrases incas → Défamiliarisation (regard étranger naïf)."
+                            },
+                            {
+                                textMatches: ["si celles-là les surpassent en beauté", "celles-ci sont fort au-dessus par les prodiges"],
+                                quote: "« si celles-là les surpassent en beauté [...], celles-ci sont fort au-dessus par les prodiges »",
+                                device: "Parallélisme comparatif et antithèse esthétique / technique",
+                                analysis: "Zilia ébauche une première réflexion comparatiste : elle reconnaît la supériorité esthétique et morale de l'architecture inca (« richesse de leurs ornements »), tout en pressentant la maîtrise technique mystérieuse des Européens (« prodiges »).",
+                                noteLine: "« surpassent en beauté » vs « prodiges » → Parallélisme + antithèse → Beauté inca vs mystère technique français."
+                            },
+                            {
+                                textMatches: ["mon cœur a tressailli ; j'ai vu dans l'enfoncement une jeune personne habillée comme une Vierge du Soleil ; j'ai couru à elle les bras ouverts"],
                                 quote: "« mon cœur a tressailli ; j'ai vu dans l'enfoncement une jeune personne habillée comme une Vierge du Soleil ; j'ai couru à elle les bras ouverts »",
                                 device: "Passé composé narratif dynamique + gestuelle d'effusion",
-                                analysis: "Exilée et seule, Zilia croit retrouver une compatriote, une sœur de destin. L'élan du corps (« j'ai couru [...] les bras ouverts ») exprime sa détresse affective et son désir ardent de retrouver son identité perdue."
+                                analysis: "Exilée et seule, Zilia croit retrouver une compatriote, une sœur de destin. L'élan du corps (« j'ai couru [...] les bras ouverts ») exprime sa détresse affective et son désir ardent de retrouver son identité perdue.",
+                                noteLine: "« couru à elle les bras ouverts » → Passé composé dynamique + gestuelle → Détresse de l'exil, croit voir une compatriote."
                             },
                             {
+                                textMatches: ["Quelle surprise, mon cher Aza, quelle surprise extrême, de ne trouver qu'une résistance impénétrable"],
                                 quote: "« Quelle surprise, mon cher Aza, quelle surprise extrême, de ne trouver qu'une résistance impénétrable [...] ! »",
                                 device: "Phrase exclamative + anaphore (« Quelle surprise ») + négation restrictive (« ne... qu' »)",
-                                analysis: "La brutalité du contact physique avec la glace froide brise l'élan affectif. Le lecteur sourit de la méprise (ironie dramatique, puisque nous savons ce qu'est un miroir), mais ressent aussi l'émotion de cette solitude heurtée contre le verre."
+                                analysis: "La brutalité du contact physique avec la glace froide brise l'élan affectif. Le lecteur sourit de la méprise (ironie dramatique, puisque nous savons ce qu'est un miroir), mais ressent aussi l'émotion de cette solitude heurtée contre le verre.",
+                                noteLine: "« Quelle surprise [...] résistance impénétrable ! » → Exclamation + anaphore + ironie dramatique → Choc physique & solitude."
                             },
                             {
-                                quote: "« L'étonnement me tenait immobile les yeux attachés sur cette ombre »",
-                                device: "Personnification de l'étonnement + métaphore de « cette ombre »",
-                                analysis: "Zilia est littéralement pétrifiée par le phénomène optique. Le terme « ombre » donne une dimension presque fantastique ou surnaturelle à son propre reflet."
-                            },
-                            {
+                                textMatches: ["je le touchais, je lui parlais, et je le voyais en même temps fort près et fort loin de moi"],
                                 quote: "« je le touchais, je lui parlais, et je le voyais en même temps fort près et fort loin de moi »",
                                 device: "Imparfait de description + antithèse spatiale (« fort près et fort loin »)",
-                                analysis: "L'intervention de Déterville redouble le mystère au lieu de le résoudre. Le paradoxe spatial résume la contradiction entre le toucher (qui atteste la proximité de Déterville) et la vue (qui le situe dans la profondeur illusoire du miroir)."
+                                analysis: "L'intervention de Déterville redouble le mystère au lieu de le résoudre. Le paradoxe spatial résume la contradiction entre le toucher (qui atteste la proximité de Déterville) et la vue (qui le situe dans la profondeur illusoire du miroir).",
+                                noteLine: "« touchais [...] fort près et fort loin » → Antithèse spatiale + imparfait → Contradiction entre toucher et vue."
                             }
                         ]
                     },
                     {
                         title: "Mouvement 3 : Le trouble philosophique et le sentiment d'infériorité intellectuelle",
-                        lines: "De « Ces prodiges troublent la raison » jusqu'à la fin",
+                        lines: "De « Ces prodiges troublent la raison… » à « …plus savants que tous nos Amautas. »",
+                        draftBounds: "« Ces prodiges troublent la raison… » → « …plus savants que tous nos Amautas. »",
                         idea: "Au-delà de l'anecdote du miroir, Zilia tire une leçon philosophique amère : la supériorité scientifique des Français remet en cause le savoir traditionnel de son peuple.",
+                        draftIdea: "Passage de l'anecdote à la philosophie → suspension du jugement → prise de conscience de l'avance scientifique.",
                         points: [
                             {
+                                textMatches: ["Ces prodiges³ troublent la raison, ils offusquent le jugement"],
                                 quote: "« Ces prodiges troublent la raison, ils offusquent le jugement »",
                                 device: "Vocabulaire philosophique des Lumières (« raison », « jugement ») + verbe « offusquer » (obscurcir)",
-                                analysis: "Graffigny adopte le lexique rationaliste du XVIIIe siècle. Face à l'inexplicable, la raison est aveuglée (« offusquée ») : l'étonnement n'est pas un simple amusement, c'est un vertige intellectuel."
+                                analysis: "Graffigny adopte le lexique rationaliste du XVIIIe siècle. Face à l'inexplicable, la raison est aveuglée (« offusquée ») : l'étonnement n'est pas un simple amusement, c'est un vertige intellectuel.",
+                                noteLine: "« troublent la raison, offusquent le jugement » → Lexique Lumières → Vertige intellectuel, raison aveuglée."
                             },
                             {
+                                textMatches: ["que faut-il penser des habitants de ce pays ? Faut-il les craindre, faut-il les aimer ?"],
                                 quote: "« que faut-il penser des habitants de ce pays ? Faut-il les craindre, faut-il les aimer ? »",
                                 device: "Questions délibératives (interrogations directes) + parallélisme binaire antithétique (« craindre » / « aimer »)",
-                                analysis: "Zilia s'interroge sur la nature morale de ce peuple capable de tels artifices : sont-ils des magiciens dangereux ou des êtres bienveillants ? Elle fait preuve d'une prudence philosophique exemplaire en suspendant son jugement (« Je me garderai bien de rien déterminer »)."
+                                analysis: "Zilia s'interroge sur la nature morale de ce peuple capable de tels artifices : sont-ils des magiciens dangereux ou des êtres bienveillants ? Elle fait preuve d'une prudence philosophique exemplaire en suspendant son jugement (« Je me garderai bien de rien déterminer »).",
+                                noteLine: "« Faut-il les craindre, faut-il les aimer ? » → Questions délibératives + antithèse → Prudence philosophique, suspend son jugement."
                             },
                             {
+                                textMatches: ["mais de quoi cela m'instruit-il ? Le prodige en est-il moins grand ? Suis-je moins mortifiée"],
                                 quote: "« mais de quoi cela m'instruit-il ? Le prodige en est-il moins grand ? Suis-je moins mortifiée [...] ? »",
                                 device: "Accumulation de trois questions rhétoriques",
-                                analysis: "Même lorsque Déterville lui révèle qu'il s'agit de son reflet, l'explication ne lui donne pas la maîtrise du phénomène. Savoir *ce que* c'est ne lui apprend pas *comment* cela fonctionne. L'étonnement laisse place à la blessure d'amour-propre (« mortifiée »)."
+                                analysis: "Même lorsque Déterville lui révèle qu'il s'agit de son reflet, l'explication ne lui donne pas la maîtrise du phénomène. Savoir *ce que* c'est ne lui apprend pas *comment* cela fonctionne. L'étonnement laisse place à la blessure d'amour-propre (« mortifiée »).",
+                                noteLine: "3 questions rhétoriques (« de quoi cela m'instruit-il ?... ») → Blessure d'amour-propre (« mortifiée »), nommer ≠ comprendre."
                             },
                             {
+                                textMatches: ["les moins habiles de cette Contrée sont plus savants que tous nos Amautas"],
                                 quote: "« les moins habiles de cette Contrée sont plus savants que tous nos Amautas »",
                                 device: "Hyperbole comparative (« les moins habiles » vs « tous nos Amautas »)",
-                                analysis: "Chute frappante de la lettre : les Amautas étaient les sages et savants de l'Empire inca. Zilia prend douloureusement conscience de l'avance technique et scientifique de l'Europe, ce qui nourrit chez elle un désir d'apprendre qui sera le moteur de toute la suite du roman."
+                                analysis: "Chute frappante de la lettre : les Amautas étaient les sages et savants de l'Empire inca. Zilia prend douloureusement conscience de l'avance technique et scientifique de l'Europe, ce qui nourrit chez elle un désir d'apprendre qui sera le moteur de toute la suite du roman.",
+                                noteLine: "« moins habiles [...] plus savants que tous nos Amautas » → Hyperbole comparative → Humiliation mais futur désir d'apprendre."
                             }
                         ]
                     }
@@ -341,6 +393,11 @@
                     bilan: "Ainsi, dans cette Lettre X, la découverte de la France est bien plus qu'un simple spectacle curieux : l'étonnement initial face au miroir déstabilise les sens de Zilia, suspend son jugement et provoque une prise de conscience douloureuse de son ignorance scientifique.",
                     reponsePbtq: "Pour répondre à la problématique de la séquence, si la découverte du nouveau monde commence par un étonnement vertigineux, elle constitue surtout pour Zilia le point de départ d'une démarche philosophique : accepter de douter pour s'instruire.",
                     ouverture: "On peut rapprocher cette scène de la Lettre 30 des Lettres persanes de Montesquieu (1721), où le Persan Rica découvre lui aussi Paris avec étonnement. Cependant, alors que Zilia est humiliée par l'avance scientifique des Français et cherche à comprendre le monde, Rica observe surtout la curiosité superficielle et vaniteuse des Parisiens à son égard."
+                },
+                notesConclusion: {
+                    bilan: "Miroir = mise en échec des sens → crise de la raison → conscience de l'écart scientifique Europe / Pérou.",
+                    reponsePbtq: "Étonnement ≠ simple curiosité : déclenche une démarche philosophique (douter pour s'instruire).",
+                    ouverture: "Montesquieu, Lettres persanes, Lettre 30 (1721) : Rica à Paris (curiosité vaniteuse des Parisiens vs humilité studieuse de Zilia)."
                 },
                 grammar: {
                     questionTitle: "La négation dans la première phrase du texte",
@@ -358,6 +415,13 @@
                             stepTitle: "3. Ouverture sur la négation lexicale (bonus valorisant)",
                             content: "On peut également relever en fin de phrase l'adjectif « incertaine », formé par dérivation préfixale à l'aide du préfixe privatif « in- », qui prolonge sémantiquement le doute et l'absence de repères de la narratrice."
                         }
+                    ],
+                    draftSteps: [
+                        "Repérage : 3 négations syntaxiques (avec « ne ») + 1 lexicale → expriment la désillusion.",
+                        "1) « n'y vois encore rien » = négation TOTALE (ne + pronom négatif « rien » + adv. aspectuel « encore »).",
+                        "2) « ne me laisse qu'une impression » = négation RESTRICTIVE / EXCEPTIVE (ne... que = « seulement »).",
+                        "3) « ne cherche pas même » = négation TOTALE (ne... pas + adv. d'insistance « même »).",
+                        "Bonus : « incertaine » = négation LEXICALE (préfixe privatif « in- »)."
                     ]
                 }
             },
@@ -404,87 +468,124 @@
                     presentation: "Dans les Lettres d'une Péruvienne (1747), Françoise de Graffigny détourne le roman sentimental pour en faire une œuvre engagée des Lumières. À travers le personnage de Zilia, princesse inca exilée en France, l'autrice pose un regard critique et lucide sur les mœurs de la société française.",
                     situation: "Dans la Lettre XXXI, Zilia a désormais acquis la maîtrise de la langue française et observe la haute société parisienne avec recul. Alors qu'elle espère les retrouvailles prochaines avec son fiancé Aza, elle lui dresse un portrait sévère de la condition féminine en France.",
                     problematique: "Comment Zilia dévoile-t-elle l'hypocrisie de la galanterie française pour dénoncer l'injustice profonde faite aux femmes ?",
-                    annoncePlan: "Nous analyserons ce réquisitoire en trois mouvements : d'abord, le constat d'un paradoxe français fondé sur l'inconséquence (« Il n'est pas surprenant » à « avec un égal excès ») ; ensuite, la démonstration de la contradiction entre politesse de façade et cruauté morale (« La première loi » à « ni blâme ni punition ») ; enfin, l'opposition entre l'harmonie naturelle inca et l'oppression des femmes de toutes conditions en France (« Si je n'étais assurée » jusqu'à la fin)."
+                    annoncePlan: "Nous analyserons ce réquisitoire en trois mouvements : d'abord, le constat d'un paradoxe français fondé sur l'inconséquence (de « Il n'est pas surprenant… » à « …méprisent avec un égal excès. ») ; ensuite, la démonstration de la contradiction entre politesse de façade et cruauté morale (de « La première loi de leur politesse… » à « …sans craindre ni blâme ni punition. ») ; enfin, l'opposition entre l'harmonie naturelle inca et l'oppression des femmes de toutes conditions en France (de « Si je n'étais assurée… » à « …la plus mordante satire. »)."
+                },
+                notesIntro: {
+                    accroche: "XVIIIe : illusion du pouvoir féminin dans les salons vs minorité juridique et morale réelle.",
+                    auteurOeuvre: "F. de Graffigny, Lettres d'une Péruvienne (1747) → roman engagé des Lumières via le regard étranger de Zilia.",
+                    situation: "Lettre XXXI : Zilia maîtrise le français, juge la société parisienne et écrit à Aza sur le sort des femmes.",
+                    problematique: "Comment Zilia dévoile-t-elle l'hypocrisie de la galanterie française pour dénoncer l'oppression des femmes ?",
+                    plan: "Mvt 1 (« Il n'est pas surprenant… » → « …méprisent avec un égal excès. ») : Paradoxe français | Mvt 2 (« La première loi de leur politesse… » → « …sans craindre ni blâme ni punition. ») : Politesse vs cruauté morale | Mvt 3 (« Si je n'étais assurée… » → « …la plus mordante satire. ») : Droit naturel inca vs oppression des Françaises."
                 },
                 movements: [
                     {
                         title: "Mouvement 1 : Le paradoxe d'une nation éclairée mais inconséquente",
-                        lines: "De « Il n'est pas surprenant » à « avec un égal excès »",
+                        lines: "De « Il n'est pas surprenant… » à « …méprisent avec un égal excès. »",
+                        draftBounds: "« Il n'est pas surprenant… » → « …méprisent avec un égal excès. »",
                         idea: "Zilia dépasse son étonnement initial pour formuler un jugement moral : la France des Lumières est aveugle à ses propres contradictions.",
+                        draftIdea: "L'étonnement devient indignation morale → aveuglement du siècle des Lumières → antithèse respect / mépris.",
                         points: [
                             {
+                                textMatches: ["Il n'est pas surprenant", "mais je ne puis assez m'étonner"],
                                 quote: "« Il n'est pas surprenant [...] mais je ne puis assez m'étonner »",
                                 device: "Antithèse entre l'absence de surprise et l'étonnement indigné + articulation par « mais »",
-                                analysis: "L'étonnement change de nature par rapport à la Lettre X : il ne s'agit plus d'ignorance face à un objet technique, mais d'une indignation rationnelle face à une absurdité morale."
+                                analysis: "L'étonnement change de nature par rapport à la Lettre X : il ne s'agit plus d'ignorance face à un objet technique, mais d'une indignation rationnelle face à une absurdité morale.",
+                                noteLine: "« pas surprenant [...] mais m'étonner » → Antithèse + « mais » → Passage de la surprise naïve à l'indignation morale."
                             },
                             {
+                                textMatches: ["avec autant et plus de lumières qu'aucune autre nation, ils semblent ne pas apercevoir les contradictions choquantes"],
                                 quote: "« avec autant et plus de lumières qu'aucune autre nation, ils semblent ne pas apercevoir les contradictions choquantes »",
                                 device: "Métaphore des « lumières » + oxymore implicite (lumières / aveuglement)",
-                                analysis: "Zilia retourne l'idéal même du siècle des Lumières contre les Français : ceux qui prétendent éclairer le monde par leur raison sont incapables de voir les incohérences grossières (« choquantes ») qui sautent aux yeux des « Étrangers »."
+                                analysis: "Zilia retourne l'idéal même du siècle des Lumières contre les Français : ceux qui prétendent éclairer le monde par leur raison sont incapables de voir les incohérences grossières (« choquantes ») qui sautent aux yeux des « Étrangers ».",
+                                noteLine: "« lumières [...] ne pas apercevoir » → Métaphore + paradoxe → Critique de l'aveuglement des Français sur eux-mêmes."
                             },
                             {
+                                textMatches: ["je n'en vois point de plus déshonorante pour leur esprit, que leur façon de penser sur les femmes"],
                                 quote: "« je n'en vois point de plus déshonorante pour leur esprit, que leur façon de penser sur les femmes »",
                                 device: "Négation restrictive à valeur superlative (« ne... point de plus ») + adjectif péjoratif fort (« déshonorante »)",
-                                analysis: "La question féminine est érigée en critère de civilisation : le traitement réservé aux femmes juge la valeur intellectuelle et morale d'un peuple."
+                                analysis: "La question féminine est érigée en critère de civilisation : le traitement réservé aux femmes juge la valeur intellectuelle et morale d'un peuple.",
+                                noteLine: "« point de plus déshonorante » → Superlatif négatif → La condition féminine = critère de civilisation."
                             },
                             {
+                                textMatches: ["Ils les respectent, mon cher Aza, et en même temps ils les méprisent avec un égal excès"],
                                 quote: "« Ils les respectent, mon cher Aza, et en même temps ils les méprisent avec un égal excès »",
                                 device: "Antithèse frontale (« respectent » / « méprisent ») + locution adverbiale (« en même temps »)",
-                                analysis: "Cette phrase-clé résume la thèse de la lettre : la société française repose sur une schizophrénie morale où l'adulation mondaine masque un mépris profond."
+                                analysis: "Cette phrase-clé résume la thèse de la lettre : la société française repose sur une schizophrénie morale où l'adulation mondaine masque un mépris profond.",
+                                noteLine: "« respectent [...] et en même temps [...] méprisent » → Antithèse frontale → Thèse : schizophrénie morale de la galanterie."
                             }
                         ]
                     },
                     {
                         title: "Mouvement 2 : La dénonciation d'une vertu de pure apparence",
-                        lines: "De « La première loi de leur politesse » à « ni blâme ni punition »",
+                        lines: "De « La première loi de leur politesse… » à « …sans craindre ni blâme ni punition. »",
+                        draftBounds: "« La première loi de leur politesse… » → « …sans craindre ni blâme ni punition. »",
                         idea: "Par un raisonnement antithétique rigoureux, Zilia démontre que le code de l'honneur masculin protège les apparences sociales mais laisse les femmes sans défense morale.",
+                        draftIdea: "Démonstration logique : politesse = seule vertu → chiasme social → impunité de la calomnie.",
                         points: [
                             {
+                                textMatches: ["La première loi de leur politesse, ou si tu veux de leur vertu (car je ne leur en connais point d'autres)"],
                                 quote: "« La première loi de leur politesse, ou si tu veux de leur vertu (car je ne leur en connais point d'autres) »",
                                 device: "Correction ironique (« ou si tu veux ») + parenthèse satirique",
-                                analysis: "La parenthèse assassine réduit toute la morale française à un simple vernis mondain : chez les Français, la politesse remplace la véritable vertu."
+                                analysis: "La parenthèse assassine réduit toute la morale française à un simple vernis mondain : chez les Français, la politesse remplace la véritable vertu.",
+                                noteLine: "« politesse, ou [...] vertu (car je ne leur en connais point d'autres) » → Parenthèse ironique → Morale réduite aux apparences."
                             },
                             {
+                                textMatches: ["L'homme du plus haut rang doit des égards¹ à celle de la plus vile² condition", "Et cependant l'homme le moins considérable", "peut tromper, trahir une femme de mérite"],
                                 quote: "« L'homme du plus haut rang doit des égards à celle de la plus vile condition [...] Et cependant l'homme le moins considérable [...] peut tromper, trahir une femme de mérite »",
                                 device: "Chiasme social et moral (« plus haut rang / plus vile condition » vs « moins considérable / femme de mérite »)",
-                                analysis: "L'opposition est construite avec la rigueur d'un plaidoyer philosophique. L'adverbe d'opposition « Et cependant » marque la bascule entre le code d'honneur superficiel (ne pas insulter en public) et l'impunité morale (détruire une femme en privé)."
+                                analysis: "L'opposition est construite avec la rigueur d'un plaidoyer philosophique. L'adverbe d'opposition « Et cependant » marque la bascule entre le code d'honneur superficiel (ne pas insulter en public) et l'impunité morale (détruire une femme en privé).",
+                                noteLine: "« plus haut rang / vile condition » vs « moins considérable / femme de mérite » → Chiasme + « Et cependant » → Hypocrisie sociale."
                             },
                             {
+                                textMatches: ["il se couvrirait de honte et de ce qu'on appelle ridicule"],
                                 quote: "« il se couvrirait de honte et de ce qu'on appelle ridicule »",
                                 device: "Modalisateur de mise à distance (« ce qu'on appelle »)",
-                                analysis: "En soulignant le mot « ridicule », Zilia montre que les Français ne craignent pas le mal moral, mais uniquement la sanction du regard mondain."
+                                analysis: "En soulignant le mot « ridicule », Zilia montre que les Français ne craignent pas le mal moral, mais uniquement la sanction du regard mondain.",
+                                noteLine: "« ce qu'on appelle ridicule » → Mise à distance → Crainte du regard mondain > conscience morale."
                             },
                             {
+                                textMatches: ["tromper, trahir une femme de mérite, noircir sa réputation par des calomnies³, sans craindre ni blâme ni punition"],
                                 quote: "« tromper, trahir une femme de mérite, noircir sa réputation par des calomnies, sans craindre ni blâme ni punition »",
                                 device: "Accumulation de verbes d'action destructeurs + négation double (« ni... ni »)",
-                                analysis: "Le rythme s'accélère pour dénoncer les ravages du libertinage masculin (thème majeur du XVIIIe siècle, de Crébillon à Laclos) : la réputation d'une femme est ruinée impunément."
+                                analysis: "Le rythme s'accélère pour dénoncer les ravages du libertinage masculin (thème majeur du XVIIIe siècle, de Crébillon à Laclos) : la réputation d'une femme est ruinée impunément.",
+                                noteLine: "« tromper, trahir, noircir [...] ni blâme ni punition » → Gradation verbes + « ni... ni » → Critique du libertinage impuni."
                             }
                         ]
                     },
                     {
                         title: "Mouvement 3 : Le modèle naturel péruvien face à la double oppression des Françaises",
-                        lines: "De « Si je n'étais assurée » jusqu'à la fin",
+                        lines: "De « Si je n'étais assurée… » à « …la plus mordante satire. »",
+                        draftBounds: "« Si je n'étais assurée… » → « …la plus mordante satire. »",
                         idea: "Zilia oppose l'utopie bienveillante des lois incas, fondées sur la nature, à l'injustice universelle qui frappe aussi bien les femmes du peuple que les aristocrates en France.",
+                        draftIdea: "Modèle inca (lois conformes à la nature = protection) vs France (peuple exploité + nobles trompées).",
                         points: [
                             {
+                                textMatches: ["oserais-je te peindre des contrastes que la simplicité de nos esprits peut à peine concevoir ?"],
                                 quote: "« oserais-je te peindre des contrastes que la simplicité de nos esprits peut à peine concevoir ? »",
                                 device: "Question rhétorique au conditionnel + éloge de la « simplicité »",
-                                analysis: "La « simplicité » inca n'est plus une infériorité (comme dans la Lettre X), mais une droiture morale qui rend incompréhensible la perversité civilisée."
+                                analysis: "La « simplicité » inca n'est plus une infériorité (comme dans la Lettre X), mais une droiture morale qui rend incompréhensible la perversité civilisée.",
+                                noteLine: "« simplicité de nos esprits » → Question rhétorique → Renversement : simplicité inca = pureté morale."
                             },
                             {
+                                textMatches: ["Docile aux notions de la nature, notre génie ne va pas au-delà", "la force et le courage dans un sexe, indiquaient qu'il devait être le soutien et le défenseur de l'autre"],
                                 quote: "« Docile aux notions de la nature, notre génie ne va pas au-delà [...] la force et le courage dans un sexe, indiquaient qu'il devait être le soutien et le défenseur de l'autre »",
                                 device: "Personnification de la « nature » + vocabulaire du droit naturel (« soutien », « défenseur », « lois conformes »)",
-                                analysis: "Graffigny défend une conception rousseauiste avant la lettre : la différence physique entre les sexes ne justifie pas la domination, mais crée un devoir de protection inscrit dans la loi."
+                                analysis: "Graffigny défend une conception rousseauiste avant la lettre : la différence physique entre les sexes ne justifie pas la domination, mais crée un devoir de protection inscrit dans la loi.",
+                                noteLine: "« Docile aux notions de la nature [...] soutien et défenseur » → Droit naturel → Force masculine = devoir de protection."
                             },
                             {
+                                textMatches: ["Ici loin de compatir à la faiblesse des femmes, celles du peuple accablées de travail", "celles d'un rang plus élevé, jouet de la séduction"],
                                 quote: "« Ici loin de compatir à la faiblesse des femmes, celles du peuple accablées de travail [...] ; celles d'un rang plus élevé, jouet de la séduction »",
                                 device: "Adverbe de lieu « Ici » (rupture spatiale) + parallélisme social (« celles du peuple » / « celles d'un rang plus élevé »)",
-                                analysis: "Zilia embrasse toutes les classes sociales dans une solidarité féminine universelle : les femmes pauvres subissent l'exploitation physique, tandis que les femmes riches sont des objets (« jouet ») livrés aux manipulations masculines."
+                                analysis: "Zilia embrasse toutes les classes sociales dans une solidarité féminine universelle : les femmes pauvres subissent l'exploitation physique, tandis que les femmes riches sont des objets (« jouet ») livrés aux manipulations masculines.",
+                                noteLine: "« Ici » + « celles du peuple » vs « rang plus élevé » → Parallélisme social → Solidarité féminine (toutes victimes)."
                             },
                             {
+                                textMatches: ["les dehors d'un respect purement imaginaire, toujours suivi de la plus mordante satire"],
                                 quote: "« les dehors d'un respect purement imaginaire, toujours suivi de la plus mordante satire »",
                                 device: "Antithèse finale + métaphore gustative/agressive (« mordante satire »)",
-                                analysis: "La lettre s'achève sur une chute cinglante qui démasque l'illusion de la galanterie : derrière les compliments de salon se cache la médisance cruelle."
+                                analysis: "La lettre s'achève sur une chute cinglante qui démasque l'illusion de la galanterie : derrière les compliments de salon se cache la médisance cruelle.",
+                                noteLine: "« respect purement imaginaire » vs « mordante satire » → Antithèse + métaphore → Chute dénonçant la médisance."
                             }
                         ]
                     }
@@ -493,6 +594,11 @@
                     bilan: "Dans la Lettre XXXI, Zilia transforme ainsi son regard d'étrangère en arme satirique : elle démonte méthodiquement l'hypocrisie de la société française qui prétend vénérer les femmes tout en les asservissant moralement et socialement.",
                     reponsePbtq: "La découverte du nouveau monde dépasse donc largement le simple étonnement : elle devient une école de lucidité critique qui permet de confronter les lois artificielles d'une civilisation corrompue aux principes universels de la nature et de la justice.",
                     ouverture: "Cette critique du regard masculin et de la condition féminine annonce directement les grands textes féministes, comme la Déclaration des droits de la femme et de la citoyenne d'Olympe de Gouges (1791) ou, parmi les lectures cursives du programme, Le Deuxième Sexe de Simone de Beauvoir (1949), qui montre comment la femme est construite comme un être relatif et subordonné."
+                },
+                notesConclusion: {
+                    bilan: "Regard étranger = arme satirique → démonte l'hypocrisie galante qui opprime toutes les femmes (peuple + noblesse).",
+                    reponsePbtq: "Découverte du nouveau monde = école de lucidité critique (nature & justice vs lois artificielles).",
+                    ouverture: "Olympe de Gouges (1791) ou Simone de Beauvoir, Le Deuxième Sexe (1949, lecture cursive) : la femme comme être subordonné."
                 },
                 grammar: {
                     questionTitle: "L'interrogation indirecte dans la Lettre XXXI",
@@ -510,6 +616,12 @@
                             stepTitle: "3. Analyse des modifications syntaxiques et sémantiques",
                             content: "• Disparition de la ponctuation interrogative (?) et de l'inversion du sujet (« oserais-je » redevient « j'oserais »).\n• Introduction par la conjonction de subordination « si » (car il s'agit d'une interrogation totale appelant une réponse par oui ou par non).\n• Sur le plan du sens, cette transformation fait passer d'une question rhétorique adressée vivement au destinataire Aza à l'expression intériorisée du scrupule et de la pudeur morale de Zilia."
                         }
+                    ],
+                    draftSteps: [
+                        "1) Vigilance texte : « oserais-je te peindre... ? » est une interrogation DIRECTE (? + inversion sujet « oserais-je »).",
+                        "2) Définition : subordonnée complétive COD d'un verbe d'interrogation/délibération, sans « ? » ni inversion.",
+                        "3) Manipulation (interrogation totale → conjonction « si ») : « Je me demande si j'oserais te peindre des contrastes... »",
+                        "4) Effet : perte de l'inversion + suppression « ? » → intériorise le scrupule moral de Zilia."
                     ]
                 }
             },
@@ -535,9 +647,12 @@ Céline en nous partageant sa tendresse répandra dans nos entretiens la gaieté
 Sans approfondir les secrets de la nature, le simple examen de ses merveilles n'est-il pas suffisant pour varier et renouveler sans cesse des occupations toujours agréables ? La vie suffit-elle pour acquérir une connaissance légère, mais intéressante de l'univers, de ce qui m'environne, de ma propre existence ?`
                     },
                     {
+                        mvtIndex: 1,
+                        text: `Le plaisir d'être ; ce plaisir oublié, ignoré même de tant d'aveugles humains, cette pensée si douce, ce bonheur si pur, je suis, je vis, j'existe, pourrait seul rendre heureux, si l'on s'en souvenait, si l'on en jouissait, si l'on en connaissait le prix.`
+                    },
+                    {
                         mvtIndex: 2,
-                        text: `Le plaisir d'être ; ce plaisir oublié, ignoré même de tant d'aveugles humains, cette pensée si douce, ce bonheur si pur, je suis, je vis, j'existe, pourrait seul rendre heureux, si l'on s'en souvenait, si l'on en jouissait, si l'on en connaissait le prix.
-Venez, Déterville, venez apprendre de moi à économiser les ressources de notre âme, et les bienfaits de la nature. Renoncez aux sentiments tumultueux destructeurs imperceptibles de notre être ; venez apprendre à connaître les plaisirs innocents et durables, venez en jouir avec moi, vous trouverez dans mon cœur, dans mon amitié, dans mes sentiments tout ce qui peut vous dédommager de l'amour.`
+                        text: `Venez, Déterville, venez apprendre de moi à économiser les ressources de notre âme, et les bienfaits de la nature. Renoncez aux sentiments tumultueux destructeurs imperceptibles de notre être ; venez apprendre à connaître les plaisirs innocents et durables, venez en jouir avec moi, vous trouverez dans mon cœur, dans mon amitié, dans mes sentiments tout ce qui peut vous dédommager de l'amour.`
                     }
                 ],
                 footnotes: [],
@@ -546,82 +661,124 @@ Venez, Déterville, venez apprendre de moi à économiser les ressources de notr
                     presentation: "Dans les Lettres d'une Péruvienne (1747), Françoise de Graffigny propose un dénouement d'une audace remarquable pour l'époque : plutôt que de conclure son roman par un mariage conventionnel ou par le suicide de l'héroïne délaissée, elle offre à Zilia une véritable émancipation intellectuelle et morale.",
                     situation: "Dans cette Lettre XXXVIII, qui clôt le roman, Zilia a essuyé la trahison définitive de son fiancé Aza (qui s'est converti au catholicisme et a épousé une Espagnole). Elle s'adresse désormais au chevalier français Déterville, qui l'aime passionnément et souhaite l'épouser, mais à qui elle oppose un refus ferme et serein, lui proposant à la place un pacte d'amitié philosophique dans sa retraite campagnarde.",
                     problematique: "Comment Zilia transforme-t-elle son refus de l'amour en une leçon de sagesse philosophique célébrant l'amitié, l'étude et le bonheur d'exister ?",
-                    annoncePlan: "Nous étudierons ce texte en trois mouvements : d'abord, la proposition d'un pacte d'amitié fondé sur un échange intellectuel et moral équilibré (« Il est mille moyens » à « que nous resterait-il à désirer ? ») ; ensuite, l'éloge de la solitude studieuse et de la découverte de la nature (« Vous craignez en vain » à « de ma propre existence ? ») ; enfin, la célébration lyrique du pur sentiment d'exister et l'exhortation adressée à Déterville (« Le plaisir d'être » jusqu'à la fin)."
+                    annoncePlan: "Nous étudierons ce texte en trois mouvements : d'abord, la proposition d'un pacte d'amitié fondé sur un échange intellectuel et moral équilibré (de « Il est mille moyens… » à « …que nous resterait-il à désirer ? ») ; ensuite, l'éloge de la solitude studieuse, de la nature et du pur bonheur d'exister (de « Vous craignez en vain… » à « …si l'on en connaissait le prix. ») ; enfin, l'exhortation philosophique adressée à Déterville pour qu'il renonce à la passion amoureuse (de « Venez, Déterville, venez apprendre… » à « …vous dédommager de l'amour. »)."
+                },
+                notesIntro: {
+                    accroche: "XVIIIe Lumières → quête du bonheur individuel fondé sur raison, nature et maîtrise des passions.",
+                    auteurOeuvre: "F. de Graffigny, Lettres d'une Péruvienne (1747) → dénouement audacieux (ni mariage, ni mort : émancipation féminine).",
+                    situation: "Lettre XXXVIII (finale) : après la trahison d'Aza, Zilia refuse d'épouser Déterville et lui propose l'amitié dans sa retraite.",
+                    problematique: "Comment Zilia transforme-t-elle son refus de l'amour en leçon de sagesse célébrant l'amitié, l'étude et le bonheur d'exister ?",
+                    plan: "Mvt 1 (« Il est mille moyens… » → « …que nous resterait-il à désirer ? ») : Pacte d'amitié égalitaire | Mvt 2 (« Vous craignez en vain… » → « …si l'on en connaissait le prix. ») : Solitude studieuse & bonheur d'exister | Mvt 3 (« Venez, Déterville, venez apprendre… » → « …vous dédommager de l'amour. ») : Exhortation & triomphe de l'amitié."
                 },
                 movements: [
                     {
                         title: "Mouvement 1 : Le pacte d'amitié ou la réciprocité des Lumières",
-                        lines: "De « Il est mille moyens » à « que nous resterait-il à désirer ? »",
+                        lines: "De « Il est mille moyens… » à « …que nous resterait-il à désirer ? »",
+                        draftBounds: "« Il est mille moyens… » → « …que nous resterait-il à désirer ? »",
                         idea: "Zilia renverse la hiérarchie traditionnelle entre l'homme savant et la femme ignorante en concevant une amitié égalitaire fondée sur l'enrichissement mutuel.",
+                        draftIdea: "Renversement hiérarchie homme/femme → pacte d'échange (sciences vs vertus) → autosuffisance du cercle amical.",
                         points: [
                             {
+                                textMatches: ["Il est mille moyens de rendre l'amitié intéressante et d'en chasser l'ennui"],
                                 quote: "« Il est mille moyens de rendre l'amitié intéressante et d'en chasser l'ennui »",
                                 device: "Hyperbole (« mille moyens ») + antithèse (« intéressante » / « ennui »)",
-                                analysis: "Dès l'ouverture, Zilia désamorce le préjugé selon lequel l'amitié serait fade comparée à la passion amoureuse : l'amitié est présentée comme une relation dynamique et stimulante pour l'esprit."
+                                analysis: "Dès l'ouverture, Zilia désamorce le préjugé selon lequel l'amitié serait fade comparée à la passion amoureuse : l'amitié est présentée comme une relation dynamique et stimulante pour l'esprit.",
+                                noteLine: "« mille moyens [...] intéressante / ennui » → Hyperbole + antithèse → L'amitié est active, non fade."
                             },
                             {
+                                textMatches: ["Vous me donnerez quelque connaissance de vos sciences et de vos arts", "je le reprendrai en développant dans votre cœur des vertus"],
                                 quote: "« Vous me donnerez quelque connaissance de vos sciences et de vos arts [...] je le reprendrai en développant dans votre cœur des vertus »",
                                 device: "Parallélisme de construction au futur simple + chiasme des domaines (« connaissance / esprit » vs « cœur / vertus »)",
-                                analysis: "C'est une véritable révolution par rapport à la Lettre X : Zilia n'est plus l'élève humiliée. Elle établit un contrat d'égalité parfaite : Déterville apporte le savoir scientifique européen (« sciences et arts »), tandis que Zilia apporte la sagesse morale et la sensibilité du cœur."
+                                analysis: "C'est une véritable révolution par rapport à la Lettre X : Zilia n'est plus l'élève humiliée. Elle établit un contrat d'égalité parfaite : Déterville apporte le savoir scientifique européen (« sciences et arts »), tandis que Zilia apporte la sagesse morale et la sensibilité du cœur.",
+                                noteLine: "« sciences et arts » vs « cœur des vertus » → Parallélisme futur + chiasme → Égalité homme/femme (inverse la Lettre X)."
                             },
                             {
+                                textMatches: ["vous goûterez le plaisir de la supériorité ; je le reprendrai", "vous jouirez de votre ouvrage"],
                                 quote: "« vous goûterez le plaisir de la supériorité ; je le reprendrai [...] vous jouirez de votre ouvrage »",
                                 device: "Subtile ironie psychologique et pédagogique",
-                                analysis: "Zilia flatte avec bienveillance l'amour-propre masculin de Déterville (« plaisir de la supériorité ») tout en reprenant immédiatement l'ascendant moral (« je le reprendrai »). Elle devient la véritable guide philosophique de la relation."
+                                analysis: "Zilia flatte avec bienveillance l'amour-propre masculin de Déterville (« plaisir de la supériorité ») tout en reprenant immédiatement l'ascendant moral (« je le reprendrai »). Elle devient la véritable guide philosophique de la relation.",
+                                noteLine: "« plaisir de la supériorité ; je le reprendrai » → Ironie bienveillante → Zilia devient la vraie guide philosophique."
                             },
                             {
+                                textMatches: ["Céline en nous partageant sa tendresse répandra dans nos entretiens la gaieté", "que nous resterait-il à désirer ?"],
                                 quote: "« Céline en nous partageant sa tendresse répandra dans nos entretiens la gaieté [...] : que nous resterait-il à désirer ? »",
                                 device: "Élargissement à la sphère amicale (Céline, sœur de Déterville) + question rhétorique de plénitude",
-                                analysis: "Le bonheur se construit dans un cercle choisi et harmonieux, loin du tumulte mondain. La question finale exprime l'autosuffisance affective et intellectuelle de cette communauté d'esprits."
+                                analysis: "Le bonheur se construit dans un cercle choisi et harmonieux, loin du tumulte mondain. La question finale exprime l'autosuffisance affective et intellectuelle de cette communauté d'esprits.",
+                                noteLine: "« Céline [...] que nous resterait-il à désirer ? » → Question rhétorique → Plénitude d'un cercle amical choisi."
                             }
                         ]
                     },
                     {
-                        title: "Mouvement 2 : L'éloge de la solitude féconde et de la curiosité scientifique",
-                        lines: "De « Vous craignez en vain » à « de ma propre existence ? »",
-                        idea: "À travers l'étude de la nature, Zilia accomplit sa renaissance intellectuelle : l'étonnement passif de la Lettre X est devenu une curiosité active et joyeuse.",
+                        title: "Mouvement 2 : La solitude féconde, la curiosité et le pur bonheur d'exister",
+                        lines: "De « Vous craignez en vain… » à « …si l'on en connaissait le prix. »",
+                        draftBounds: "« Vous craignez en vain… » → « …si l'on en connaissait le prix. »",
+                        idea: "À travers l'étude de la nature et la conscience intérieure, Zilia accomplit sa renaissance intellectuelle : l'étonnement passif de la Lettre X devient joie de connaître et plénitude d'être.",
+                        draftIdea: "Solitude ≠ ennui → émerveillement devant la nature → profession de foi philosophique (« je suis, je vis, j'existe »).",
                         points: [
                             {
+                                textMatches: ["Croyez-moi, Déterville, elle ne devient jamais dangereuse que par l'oisiveté"],
                                 quote: "« Croyez-moi, Déterville, elle ne devient jamais dangereuse que par l'oisiveté »",
                                 device: "Impératif d'autorité (« Croyez-moi ») + négation restrictive (« ne... jamais... que »)",
-                                analysis: "Les rôles sont désormais inversés : c'est l'ancienne captive qui enseigne la sagesse au chevalier français. L'oisiveté (le vice des aristocrates parisiens) est désignée comme le véritable ennemi de l'âme."
+                                analysis: "Les rôles sont désormais inversés : c'est l'ancienne captive qui enseigne la sagesse au chevalier français. L'oisiveté (le vice des aristocrates parisiens) est désignée comme le véritable ennemi de l'âme.",
+                                noteLine: "« Croyez-moi [...] ne devient jamais dangereuse que par l'oisiveté » → Impératif + nég. restrictive → Zilia maître de sagesse."
                             },
                             {
+                                textMatches: ["Toujours occupée, je saurai me faire des plaisirs nouveaux de tout ce que l'habitude rend insipide"],
                                 quote: "« Toujours occupée, je saurai me faire des plaisirs nouveaux de tout ce que l'habitude rend insipide »",
                                 device: "Antithèse entre « plaisirs nouveaux » et « l'habitude [qui] rend insipide »",
-                                analysis: "Le regard étranger de Zilia conserve toute sa fraîcheur : là où les Européens blasés ne voient plus rien, elle possède le don philosophique de s'émerveiller quotidiennement."
+                                analysis: "Le regard étranger de Zilia conserve toute sa fraîcheur : là où les Européens blasés ne voient plus rien, elle possède le don philosophique de s'émerveiller quotidiennement.",
+                                noteLine: "« plaisirs nouveaux » vs « habitude insipide » → Antithèse → Le regard étranger préserve l'émerveillement."
                             },
                             {
+                                textMatches: ["Sans approfondir les secrets de la nature, le simple examen de ses merveilles n'est-il pas suffisant", "La vie suffit-elle pour acquérir une connaissance"],
                                 quote: "« Sans approfondir les secrets de la nature, le simple examen de ses merveilles n'est-il pas suffisant [...] ? La vie suffit-elle pour acquérir une connaissance [...] ? »",
                                 device: "Succession de deux questions rhétoriques + gradation (« de l'univers, de ce qui m'environne, de ma propre existence »)",
-                                analysis: "Ces deux interrogations enthousiastes célèbrent la libido sciendi (le désir de connaître) propre aux Lumières. La gradation resserre progressivement le regard de l'infiniment grand (« l'univers ») vers l'intime (« ma propre existence ») : connaître le monde permet de se connaître soi-même."
+                                analysis: "Ces deux interrogations enthousiastes célèbrent la libido sciendi (le désir de connaître) propre aux Lumières. La gradation resserre progressivement le regard de l'infiniment grand (« l'univers ») vers l'intime (« ma propre existence ») : connaître le monde permet de se connaître soi-même.",
+                                noteLine: "2 questions rhétoriques + gradation « univers / environne / propre existence » → Libido sciendi Lumières + connaissance de soi."
+                            },
+                            {
+                                textMatches: ["Le plaisir d'être ; ce plaisir oublié, ignoré même de tant d'aveugles humains, cette pensée si douce, ce bonheur si pur, je suis, je vis, j'existe"],
+                                quote: "« Le plaisir d'être ; ce plaisir oublié, ignoré même de tant d'aveugles humains, cette pensée si douce, ce bonheur si pur, je suis, je vis, j'existe »",
+                                device: "Phrase nominale initiale + appositions amplificatrices + gradation asyndétique (« je suis, je vis, j'existe »)",
+                                analysis: "Passage célèbre qui préfigure les Rêveries du promeneur solitaire de Rousseau (1782). Le rythme ternaire croissant « je suis, je vis, j'existe » exprime l'intensité croissante de la conscience de soi, libérée de toute dépendance amoureuse (Aza comme Déterville).",
+                                noteLine: "« Le plaisir d'être [...] je suis, je vis, j'existe » → Gradation asyndétique 3 → Préfigure Rousseau, autonomie totale."
+                            },
+                            {
+                                textMatches: ["pourrait seul rendre heureux, si l'on s'en souvenait, si l'on en jouissait, si l'on en connaissait le prix"],
+                                quote: "« pourrait seul rendre heureux, si l'on s'en souvenait, si l'on en jouissait, si l'on en connaissait le prix »",
+                                device: "Conditionnel potentiel (« pourrait ») + anaphore ternaire de « si l'on »",
+                                analysis: "La répétition rythmée des trois hypothèses donne à la phrase la solennité d'une maxime philosophique universelle : le bonheur est à portée de main, pourvu que l'homme sache être attentif à sa propre existence.",
+                                noteLine: "« si l'on s'en souvenait, si l'on en jouissait, si l'on en connaissait » → Anaphore 3 + conditionnel → Maxime philosophique."
                             }
                         ]
                     },
                     {
-                        title: "Mouvement 3 : Le bonheur d'exister et l'exhortation à la sagesse",
-                        lines: "De « Le plaisir d'être » jusqu'à la fin",
-                        idea: "Le texte culmine dans une profession de foi philosophique exaltant la conscience pure de la vie, avant d'inviter Déterville à renoncer aux passions destructrices.",
+                        title: "Mouvement 3 : L'exhortation philosophique et le triomphe de l'amitié sur l'amour",
+                        lines: "De « Venez, Déterville, venez apprendre… » à « …vous dédommager de l'amour. »",
+                        draftBounds: "« Venez, Déterville, venez apprendre… » → « …vous dédommager de l'amour. »",
+                        idea: "Adoptant la posture d'un guide épicurien, Zilia invite Déterville à renoncer aux passions destructrices pour rejoindre une sagesse apaisée où l'amitié surpasse l'amour.",
+                        draftIdea: "Exhortation épicurienne (« Venez » 4x) → rejet des passions destructrices → chute triomphante sur l'amitié.",
                         points: [
                             {
-                                quote: "« Le plaisir d'être ; ce plaisir oublié, ignoré même de tant d'aveugles humains, cette pensée si douce, ce bonheur si pur, je suis, je vis, j'existe »",
-                                device: "Phrase nominale initiale + appositions amplificatrices + gradation asyndétique (« je suis, je vis, j'existe »)",
-                                analysis: "Passage célèbre qui préfigure les Rêveries du promeneur solitaire de Rousseau (1782). Le rythme ternaire croissant « je suis, je vis, j'existe » exprime l'intensité croissante de la conscience de soi, libérée de toute dépendance amoureuse (Aza comme Déterville)."
-                            },
-                            {
-                                quote: "« pourrait seul rendre heureux, si l'on s'en souvenait, si l'on en jouissait, si l'on en connaissait le prix »",
-                                device: "Conditionnel potentiel (« pourrait ») + anaphore ternaire de « si l'on »",
-                                analysis: "La répétition rythmée des trois hypothèses donne à la phrase la solennité d'une maxime philosophique universelle : le bonheur est à portée de main, pourvu que l'homme sache être attentif à sa propre existence."
-                            },
-                            {
+                                textMatches: ["Venez, Déterville, venez apprendre de moi", "venez apprendre à connaître", "venez en jouir avec moi"],
                                 quote: "« Venez, Déterville, venez apprendre de moi [...] venez apprendre à connaître [...] venez en jouir avec moi »",
                                 device: "Anaphore incantatoire de l'impératif « Venez » (quatre occurrences)",
-                                analysis: "Zilia se pose en maître de sagesse (à la manière d'Épicure invitant ses disciples dans son Jardin). L'impératif n'est pas un ordre autoritaire, mais un appel chaleureux à la conversion philosophique."
+                                analysis: "Zilia se pose en maître de sagesse (à la manière d'Épicure invitant ses disciples dans son Jardin). L'impératif n'est pas un ordre autoritaire, mais un appel chaleureux à la conversion philosophique.",
+                                noteLine: "« Venez [...] venez [...] venez » (4x) → Anaphore impératif → Invitation épicurienne à la conversion philosophique."
                             },
                             {
+                                textMatches: ["économiser les ressources de notre âme, et les bienfaits de la nature"],
+                                quote: "« économiser les ressources de notre âme, et les bienfaits de la nature »",
+                                device: "Métaphore de l'économie intérieure + alliance âme / nature",
+                                analysis: "Le bonheur réside dans la modération et la gestion harmonieuse de ses forces intérieures, à l'opposé des excès de la société mondaine.",
+                                noteLine: "« économiser les ressources de notre âme » → Métaphore → Sagesse de la mesure et de l'harmonie."
+                            },
+                            {
+                                textMatches: ["Renoncez aux sentiments tumultueux destructeurs imperceptibles de notre être", "vous trouverez dans mon cœur, dans mon amitié, dans mes sentiments tout ce qui peut vous dédommager de l'amour"],
                                 quote: "« Renoncez aux sentiments tumultueux destructeurs imperceptibles de notre être [...] vous trouverez dans mon cœur, dans mon amitié, dans mes sentiments tout ce qui peut vous dédommager de l'amour »",
                                 device: "Antithèse entre « sentiments tumultueux destructeurs » et « plaisirs innocents et durables » + rythme ternaire final",
-                                analysis: "La passion amoureuse est condamnée comme une aliénation destructrice, tandis que l'amitié est célébrée comme un refuge durable et apaisé. La chute sur le mot « amour » consacre le triomphe de l'amitié philosophique et de la liberté féminine."
+                                analysis: "La passion amoureuse est condamnée comme une aliénation destructrice, tandis que l'amitié est célébrée comme un refuge durable et apaisé. La chute sur le mot « amour » consacre le triomphe de l'amitié philosophique et de la liberté féminine.",
+                                noteLine: "« sentiments tumultueux destructeurs » vs « plaisirs innocents » + chute « amour » → Antithèse → Triomphe amitié & liberté."
                             }
                         ]
                     }
@@ -630,6 +787,11 @@ Venez, Déterville, venez apprendre de moi à économiser les ressources de notr
                     bilan: "Ainsi, cette ultime lettre parachève l'évolution intellectuelle et morale de Zilia : l'étrangère désorientée de la Lettre X est devenue une femme libre et une philosophe accomplie, capable de convertir le malheur amoureux en une sagesse sereine fondée sur l'amitié et la joie d'exister.",
                     reponsePbtq: "La découverte d'un nouveau monde s'achève donc sur une véritable renaissance : au-delà de l'étonnement et de la critique sociale, la confrontation avec l'altérité a permis à Zilia de se découvrir elle-même et d'inventer sa propre liberté.",
                     ouverture: "Cette célébration du pur sentiment d'exister annonce directement Jean-Jacques Rousseau dans la Cinquième Promenade des Rêveries du promeneur solitaire (1782), où le philosophe écrit que « le sentiment de l'existence dépouillé de toute autre affection est par lui-même un sentiment précieux de contentement et de paix »."
+                },
+                notesConclusion: {
+                    bilan: "Parcours achevé : l'étrangère sidérée (Lettre X) devient philosophe libre choisissant l'amitié et l'étude.",
+                    reponsePbtq: "Découverte du nouveau monde = renaissance et conquête de sa propre liberté.",
+                    ouverture: "Rousseau, Rêveries du promeneur solitaire (5e Promenade, 1782) : le sentiment pur de l'existence."
                 },
                 grammar: {
                     questionTitle: "Nature des propositions dans « Si l'on s'en souvenait (...) le prix »",
@@ -647,6 +809,13 @@ Venez, Déterville, venez apprendre de moi à économiser les ressources de notr
                             stepTitle: "3. Identification précise des trois propositions subordonnées demandées",
                             content: "Les trois propositions finales : « si l'on s'en souvenait », « si l'on en jouissait » et « si l'on en connaissait le prix » ont exactement la même analyse :\n• Nature : ce sont trois propositions subordonnées conjonctives circonstancielles d'hypothèse (ou de condition), introduites par la conjonction de subordination « si » et juxtaposées entre elles par des virgules.\n• Fonction : elles sont compléments circonstanciels d'hypothèse (ou de condition) du verbe de la principale « pourrait rendre ».\n• Valeur modale et temporelle : le système hypothétique associe « si + imparfait de l'indicatif » (« souvenait », « jouissait », « connaissait ») dans les subordonnées, et le conditionnel présent (« pourrait ») dans la principale. Il exprime ici un potentiel (ou un irréel du présent critique) : le bonheur est théoriquement possible, mais la majorité des hommes passe à côté par aveuglement."
                         }
+                    ],
+                    draftSteps: [
+                        "1) Structure globale : 1 principale (« Le plaisir d'être [...] pourrait seul rendre heureux ») + incise (« je suis, je vis, j'existe » = 3 prop. ind. juxtaposées).",
+                        "2) Les 3 prop. demandées (« si l'on s'en souvenait », « si l'on en jouissait », « si l'on en connaissait le prix ») :",
+                        "   • NATURE : Propositions subordonnées conjonctives circonstancielles d'HYPOTHÈSE (ou condition), introduites par « si » et juxtaposées.",
+                        "   • FONCTION : Compléments circonstanciels d'hypothèse du verbe principal « pourrait rendre ».",
+                        "   • VALEUR : Système « si + imparfait » / « conditionnel présent » → potentiel / irréel du présent (bonheur possible mais manqué)."
                     ]
                 }
             }
@@ -667,19 +836,24 @@ Venez, Déterville, venez apprendre de moi à économiser les ressources de notr
                 answer: "« La découverte d'un nouveau monde est-elle seulement source d'étonnement ? »\nRéponse : Non ! L'étonnement initial (Lettre X) est le point de départ d'une démarche critique qui mène à la satire des injustices sociales (Lettre XXXI) puis à l'émancipation philosophique et à la connaissance de soi (Lettre XXXVIII)."
             },
             {
+                category: "Lettre X — Découpage des mouvements",
+                question: "Quels sont les premiers et derniers mots des trois mouvements de la Lettre X ?",
+                answer: "• Mvt 1 : De « Je suis enfin arrivée… » à « …doute presque de ce que je vois. »\n• Mvt 2 : De « À peine étions-nous sortis… » à « …fort près et fort loin de moi. »\n• Mvt 3 : De « Ces prodiges troublent la raison… » à « …plus savants que tous nos Amautas. »"
+            },
+            {
                 category: "Lettre X — Procédé clé",
                 question: "Comment Zilia nomme-t-elle le navire et le chevalier Déterville dans la Lettre X, et quel est l'effet produit ?",
                 answer: "Elle utilise les périphrases « la maison flottante » et « le Cacique ». C'est le procédé de la défamiliarisation (regard étranger naïf) : le lecteur français redécouvre son quotidien à travers les repères culturels incas de Zilia."
             },
             {
-                category: "Lettre X — Chute du texte",
-                question: "Que révèle la phrase finale de la Lettre X : « les moins habiles de cette Contrée sont plus savants que tous nos Amautas » ?",
-                answer: "Une hyperbole comparative qui traduit l'humiliation intellectuelle (« mortifiée ») de Zilia face à l'avance scientifique des Français sur les sages incas (Amautas). Cela déclenche son désir d'apprendre."
-            },
-            {
                 category: "Lettre X — Grammaire",
                 question: "Quelles sont les trois négations syntaxiques présentes dans la première phrase de la Lettre X ?",
                 answer: "1) « je n'y vois encore rien » : négation totale (ne... rien).\n2) « ne me laisse qu'une impression vague » : négation restrictive/exceptive (ne... qu' = seulement).\n3) « dont je ne cherche pas même à me délivrer » : négation totale (ne... pas) renforcée par « même »."
+            },
+            {
+                category: "Lettre XXXI — Découpage des mouvements",
+                question: "Quels sont les premiers et derniers mots des trois mouvements de la Lettre XXXI ?",
+                answer: "• Mvt 1 : De « Il n'est pas surprenant… » à « …méprisent avec un égal excès. »\n• Mvt 2 : De « La première loi de leur politesse… » à « …sans craindre ni blâme ni punition. »\n• Mvt 3 : De « Si je n'étais assurée… » à « …la plus mordante satire. »"
             },
             {
                 category: "Lettre XXXI — Thèse centrale",
@@ -692,14 +866,14 @@ Venez, Déterville, venez apprendre de moi à économiser les ressources de notr
                 answer: "Sur le droit naturel (« Docile aux notions de la nature ») : selon elle, la force physique masculine oblige l'homme à être le « soutien et le défenseur » de la femme, et non son oppresseur."
             },
             {
-                category: "Lettre XXXVIII — Dénouement",
-                question: "Pourquoi le dénouement de la Lettre XXXVIII est-il révolutionnaire pour un roman du XVIIIe siècle ?",
-                answer: "Zilia refuse d'épouser Déterville malgré la trahison d'Aza. Elle rejette la passion amoureuse (« sentiments tumultueux destructeurs ») pour choisir une vie libre dédiée à l'amitié égalitaire, à l'étude des sciences et au bonheur d'exister."
+                category: "Lettre XXXVIII — Découpage des mouvements",
+                question: "Quels sont les premiers et derniers mots des trois mouvements de la Lettre XXXVIII ?",
+                answer: "• Mvt 1 : De « Il est mille moyens… » à « …que nous resterait-il à désirer ? »\n• Mvt 2 : De « Vous craignez en vain… » à « …si l'on en connaissait le prix. »\n• Mvt 3 : De « Venez, Déterville, venez apprendre… » à « …vous dédommager de l'amour. »"
             },
             {
-                category: "Lettre XXXVIII — Pré-romantisme / Rousseau",
-                question: "Quelle célèbre formule de la Lettre XXXVIII annonce directement les Rêveries du promeneur solitaire de Rousseau ?",
-                answer: "« Le plaisir d'être [...] ce bonheur si pur, je suis, je vis, j'existe » (gradation asyndétique qui célèbre la conscience pure de l'existence comme source suffisante de bonheur)."
+                category: "Lettre XXXVIII — Dénouement & Rousseau",
+                question: "Pourquoi le dénouement de la Lettre XXXVIII est-il révolutionnaire et quel auteur annonce-t-il ?",
+                answer: "Zilia refuse d'épouser Déterville et choisit l'amitié égalitaire, l'étude et le bonheur d'exister (« je suis, je vis, j'existe »), ce qui annonce directement Jean-Jacques Rousseau dans Les Rêveries du promeneur solitaire (1782)."
             },
             {
                 category: "Lettre XXXVIII — Grammaire",
@@ -711,65 +885,62 @@ Venez, Déterville, venez apprendre de moi à économiser les ressources de notr
         // =========================================================================
         // 3. GESTION DE L'ÉTAT & SAUVEGARDE LOCALSTORAGE
         // =========================================================================
-        const STORAGE_KEY = 'graffigny_oral_bac_v1';
-        let appState = {
+        const STORAGE_KEY = 'graffigny_oral_bac_v3';
+
+        const defaultState = {
             activeTab: 'methode',
-            completedLetters: {
-                lettre10: false,
-                lettre31: false,
-                lettre38: false
-            },
+            viewMode: 'full', // 'full' (Rédaction complète) ou 'notes' (Prise de notes 30 min)
             hideAnalysis: false,
-            activeMovement: {
-                lettre10: null,
-                lettre31: null,
-                lettre38: null
-            },
+            showQuoteColors: true, // Code couleur actif sur les extraits dans le texte et l'analyse
+            completedLetters: { lettre10: false, lettre31: false, lettre38: false },
+            activeMovement: { lettre10: null, lettre31: null, lettre38: null },
             flashcardIndex: 0,
             flashcardFlipped: false,
             knownCards: [],
-            checklist: {
-                c1: false, c2: false, c3: false, c4: false, c5: false, c6: false
-            }
+            checklist: {},
+            prepChecklist: {},
+            userDraftNotes: ''
         };
 
-        // Charger depuis localStorage
-        try {
-            const saved = localStorage.getItem(STORAGE_KEY);
-            if (saved) {
-                const parsed = JSON.parse(saved);
-                appState = { ...appState, ...parsed };
+        let appState = loadState();
+
+        function loadState() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (!raw) return { ...defaultState };
+                return { ...defaultState, ...JSON.parse(raw) };
+            } catch (e) {
+                return { ...defaultState };
             }
-        } catch (e) {
-            console.warn("Impossible de lire le localStorage", e);
         }
 
         function saveState() {
             try {
                 localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+                updateProgressUI();
             } catch (e) {
-                console.warn("Impossible de sauvegarder dans le localStorage", e);
+                // Ignore si localStorage indisponible
             }
-            updateGlobalProgressUI();
         }
 
-        function updateGlobalProgressUI() {
-            const lettersDone = Object.values(appState.completedLetters).filter(Boolean).length;
-            const cardsDone = appState.knownCards.length;
-            const totalItems = 3 + FLASHCARDS_DATA.length;
-            const percent = Math.round(((lettersDone + cardsDone) / totalItems) * 100);
+        function updateProgressUI() {
+            const completedCount = Object.values(appState.completedLetters).filter(Boolean).length;
+            const cardsProgress = Math.min(appState.knownCards.length / FLASHCARDS_DATA.length, 1);
+            const totalPct = Math.round(((completedCount / 3) * 0.7 + cardsProgress * 0.3) * 100);
 
             const bar = document.getElementById('global-progress-bar');
             const text = document.getElementById('global-progress-text');
-            if (bar) bar.style.width = `${percent}%`;
-            if (text) text.textContent = `${percent}%`;
+            if (bar) bar.style.width = `${totalPct}%`;
+            if (text) text.textContent = `${totalPct}%`;
 
-            // Mettre à jour les coches dans la barre de navigation
             ['lettre10', 'lettre31', 'lettre38'].forEach(id => {
-                const icon = document.getElementById(`check-${id}`);
-                if (icon) {
-                    if (appState.completedLetters[id]) icon.classList.remove('hidden');
-                    else icon.classList.add('hidden');
+                const checkIcon = document.getElementById(`check-${id}`);
+                if (checkIcon) {
+                    if (appState.completedLetters[id]) {
+                        checkIcon.classList.remove('hidden');
+                    } else {
+                        checkIcon.classList.add('hidden');
+                    }
                 }
             });
         }
@@ -781,7 +952,6 @@ Venez, Déterville, venez apprendre de moi à économiser les ressources de notr
             appState.activeTab = tabId;
             saveState();
 
-            // Mise à jour visuelle des boutons de navigation
             document.querySelectorAll('.nav-btn').forEach(btn => {
                 if (btn.dataset.tab === tabId) {
                     btn.classList.add('bg-terracotta', 'text-white', 'shadow-sm');
@@ -796,142 +966,177 @@ Venez, Déterville, venez apprendre de moi à économiser les ressources de notr
             window.scrollTo({ top: 0, behavior: 'smooth' });
         }
 
-        // =========================================================================
-        // 5. RENDU DES DIFFÉRENTES VUES
-        // =========================================================================
         function renderCurrentView() {
             const container = document.getElementById('app-content');
-            const tab = appState.activeTab;
+            if (!container) return;
 
-            if (tab === 'methode') {
+            if (appState.activeTab === 'methode') {
                 container.innerHTML = renderMethodeView();
-            } else if (tab === 'lettre10' || tab === 'lettre31' || tab === 'lettre38') {
-                container.innerHTML = renderLetterAnalysisView(LETTERS_DATA[tab]);
-            } else if (tab === 'quiz') {
+            } else if (LETTERS_DATA[appState.activeTab]) {
+                container.innerHTML = renderLetterView(LETTERS_DATA[appState.activeTab]);
+            } else if (appState.activeTab === 'quiz') {
                 container.innerHTML = renderQuizView();
-            } else if (tab === 'chrono') {
+            } else if (appState.activeTab === 'chrono') {
                 container.innerHTML = renderChronoView();
             }
 
             lucide.createIcons();
-            updateGlobalProgressUI();
+            updateProgressUI();
         }
 
+        // =========================================================================
+        // 5. VUES DE L'APPLICATION
+        // =========================================================================
+
         // -------------------------------------------------------------------------
-        // VUE 1 : MÉTHODOLOGIE & REPÈRES DE LA SÉQUENCE
+        // VUE 1 : MÉTHODE, PROBLÉMATIQUE & GUIDE BROUILLON 30 MIN
         // -------------------------------------------------------------------------
         function renderMethodeView() {
             return `
-                <div class="space-y-8 animate-fadeIn">
-                    <!-- Bannière Problématique de séquence -->
-                    <div class="bg-white rounded-2xl p-6 sm:p-8 shadow-sm border border-gold/30 relative overflow-hidden">
-                        <div class="absolute top-0 right-0 w-40 h-40 bg-gold/10 rounded-bl-full -mr-10 -mt-10 pointer-events-none"></div>
-                        <div class="flex flex-wrap items-center gap-2 mb-3">
-                            <span class="px-3 py-1 rounded-full text-xs font-semibold bg-ink text-gold">Objet d'étude : Littérature d'idées (XVIe-XVIIIe)</span>
-                            <span class="px-3 py-1 rounded-full text-xs font-semibold bg-cream text-ink">Parcours : « Un nouvel univers s'est offert à mes yeux »</span>
+                <div class="space-y-6">
+                    <!-- Bannière Hero -->
+                    <div class="bg-ink text-parchment rounded-3xl p-6 sm:p-8 shadow-lg border border-gold/30 relative overflow-hidden">
+                        <div class="max-w-3xl relative z-10">
+                            <span class="inline-block px-3 py-1 rounded-full bg-gold/20 text-gold text-xs font-bold uppercase tracking-wider mb-3">
+                                Séquence 1 • Littérature d'idées (XVIe – XVIIIe siècle)
+                            </span>
+                            <h2 class="font-serif text-2xl sm:text-4xl font-bold text-white leading-tight mb-3">
+                                Parcours : « Un nouvel univers s'est offert à mes yeux »
+                            </h2>
+                            <p class="text-sm sm:text-base text-parchment/85 leading-relaxed mb-5">
+                                Problématique officielle : <strong class="text-gold">« La découverte d'un nouveau monde est-elle seulement source d'étonnement ? »</strong>
+                            </p>
+                            <div class="flex flex-wrap gap-3">
+                                <button onclick="openLetterWithMode('lettre10', 'notes')" class="bg-terracotta hover:bg-terracottaDark text-white px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold flex items-center gap-2 transition shadow">
+                                    <i data-lucide="file-edit" class="w-4 h-4"></i>
+                                    Voir les fiches Brouillon 30 min
+                                </button>
+                                <button onclick="switchTab('chrono')" class="bg-white/10 hover:bg-white/20 text-white px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold flex items-center gap-2 transition">
+                                    <i data-lucide="timer" class="w-4 h-4 text-gold"></i>
+                                    Lancer le simulateur 30' + 12'
+                                </button>
+                            </div>
                         </div>
-                        <h2 class="font-serif text-2xl sm:text-3xl font-bold text-ink mb-3">
-                            Problématique : « La découverte d'un nouveau monde est-elle seulement source d'étonnement ? »
-                        </h2>
-                        <p class="text-inkLight leading-relaxed text-sm sm:text-base max-w-4xl">
-                            Dans les <em>Lettres d'une Péruvienne</em> (1747), <strong>Françoise de Graffigny</strong> utilise le procédé philosophique du <strong>regard étranger</strong>. En suivant le parcours de Zilia, princesse inca déracinée en France, les trois lettres au programme dessinent une véritable progression intellectuelle : de la <strong>sidération sensorielle</strong> (Lettre X) à la <strong>critique sociale et féministe</strong> (Lettre XXXI), jusqu'à l'<strong>émancipation philosophique et au bonheur d'exister</strong> (Lettre XXXVIII).
+                    </div>
+
+                    <!-- Progression philosophique des 3 lettres -->
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                        <div onclick="switchTab('lettre10')" class="bg-white rounded-2xl p-5 shadow-sm border-2 border-transparent hover:border-terracotta cursor-pointer transition">
+                            <div class="flex items-center justify-between mb-2">
+                                <span class="px-2.5 py-0.5 rounded-md bg-terracotta/15 text-terracotta text-xs font-bold">Texte 1 • Lettre X</span>
+                                <span class="text-xs text-inkLight">Exposition</span>
+                            </div>
+                            <h3 class="font-serif text-xl font-bold text-ink mb-1">Le choc du miroir</h3>
+                            <p class="text-xs text-inkLight leading-relaxed mb-3">
+                                Zilia débarque à Marseille : l'étonnement sensoriel devient vertige intellectuel et prise de conscience de l'avance scientifique européenne.
+                            </p>
+                            <span class="text-xs font-semibold text-terracotta flex items-center gap-1">
+                                Réviser l'analyse & le brouillon <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
+                            </span>
+                        </div>
+
+                        <div onclick="switchTab('lettre31')" class="bg-white rounded-2xl p-5 shadow-sm border-2 border-transparent hover:border-sage cursor-pointer transition">
+                            <div class="flex items-center justify-between mb-2">
+                                <span class="px-2.5 py-0.5 rounded-md bg-sage/15 text-sage text-xs font-bold">Texte 2 • Lettre XXXI</span>
+                                <span class="text-xs text-inkLight">Satire sociale</span>
+                            </div>
+                            <h3 class="font-serif text-xl font-bold text-ink mb-1">La condition des femmes</h3>
+                            <p class="text-xs text-inkLight leading-relaxed mb-3">
+                                L'étonnement laisse place à l'indignation morale : Zilia dénonce l'hypocrisie de la galanterie française face au droit naturel inca.
+                            </p>
+                            <span class="text-xs font-semibold text-sage flex items-center gap-1">
+                                Réviser l'analyse & le brouillon <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
+                            </span>
+                        </div>
+
+                        <div onclick="switchTab('lettre38')" class="bg-white rounded-2xl p-5 shadow-sm border-2 border-transparent hover:border-gold cursor-pointer transition">
+                            <div class="flex items-center justify-between mb-2">
+                                <span class="px-2.5 py-0.5 rounded-md bg-gold/25 text-ink text-xs font-bold">Texte 3 • Lettre XXXVIII</span>
+                                <span class="text-xs text-inkLight">Dénouement</span>
+                            </div>
+                            <h3 class="font-serif text-xl font-bold text-ink mb-1">L'amitié et le bonheur d'être</h3>
+                            <p class="text-xs text-inkLight leading-relaxed mb-3">
+                                Zilia refuse d'épouser Déterville, choisit l'amitié philosophique, l'étude de la nature et célèbre la plénitude d'exister.
+                            </p>
+                            <span class="text-xs font-semibold text-ink flex items-center gap-1">
+                                Réviser l'analyse & le brouillon <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
+                            </span>
+                        </div>
+                    </div>
+
+                    <!-- Stratégie des 30 minutes de préparation -->
+                    <div class="bg-white rounded-3xl p-6 sm:p-8 shadow-sm border border-ink/10">
+                        <h3 class="font-serif text-2xl font-bold text-ink mb-2 flex items-center gap-2">
+                            <i data-lucide="clipboard-list" class="w-6 h-6 text-terracotta"></i>
+                            Comment gérer tes 30 minutes de brouillon mercredi ?
+                        </h3>
+                        <p class="text-sm text-inkLight mb-5">
+                            En 30 minutes, <strong>ne rédige jamais de phrases complètes</strong> pour le développement : utilise uniquement la méthode télégraphique <strong>« Citation » → Procédé → Effet</strong> (disponible en un clic sur chaque lettre).
                         </p>
-                    </div>
-
-                    <!-- Chronologie du passage à l'oral (12 min + 8 min entretien) -->
-                    <div>
-                        <h3 class="font-serif text-2xl font-bold text-ink mb-4 flex items-center gap-2">
-                            <i data-lucide="clock" class="w-6 h-6 text-terracotta"></i>
-                            Déroulement précis des 12 premières minutes de l'Oral
-                        </h3>
-                        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
-                            <div class="bg-white p-5 rounded-2xl border border-ink/10 shadow-sm flex flex-col justify-between">
-                                <div>
-                                    <span class="inline-block px-2.5 py-1 rounded-lg bg-terracotta/10 text-terracotta font-bold text-xs mb-2">2 min</span>
-                                    <h4 class="font-bold text-ink text-base mb-1">1. Introduction</h4>
-                                    <p class="text-xs text-inkLight leading-relaxed">Accroche (Lumières/regard étranger), présentation de Graffigny (1747) et de Zilia, situation précise de la lettre, problématique et annonce des mouvements.</p>
-                                </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                            <div class="bg-parchment rounded-2xl p-4 border border-ink/10">
+                                <span class="text-xs font-bold text-terracotta uppercase">0' – 3' (3 min)</span>
+                                <h4 class="font-bold text-ink text-sm mt-1 mb-1">1. Lecture & Grammaire</h4>
+                                <p class="text-xs text-inkLight leading-relaxed">Lis le texte 2 fois en repérant les liaisons pour la lecture expressive et souligne la phrase de grammaire.</p>
                             </div>
-                            <div class="bg-white p-5 rounded-2xl border border-ink/10 shadow-sm flex flex-col justify-between">
-                                <div>
-                                    <span class="inline-block px-2.5 py-1 rounded-lg bg-gold/20 text-ink font-bold text-xs mb-2">2 min</span>
-                                    <h4 class="font-bold text-ink text-base mb-1">2. Lecture expressive</h4>
-                                    <p class="text-xs text-inkLight leading-relaxed">Lire lentement, articuler, marquer les ponctuations fortes (!, ?), restituer la sensibilité de Zilia (surprise, indignation ou sérénité).</p>
-                                </div>
+                            <div class="bg-parchment rounded-2xl p-4 border border-ink/10">
+                                <span class="text-xs font-bold text-sage uppercase">3' – 8' (5 min)</span>
+                                <h4 class="font-bold text-ink text-sm mt-1 mb-1">2. Découpage en 3 Mvts</h4>
+                                <p class="text-xs text-inkLight leading-relaxed">Trace 2 traits sur le texte pour délimiter les 3 mouvements (note premier et dernier mot de chacun) et pose la problématique.</p>
                             </div>
-                            <div class="bg-white p-5 rounded-2xl border-2 border-terracotta/40 shadow-sm flex flex-col justify-between">
-                                <div>
-                                    <span class="inline-block px-2.5 py-1 rounded-lg bg-terracotta text-white font-bold text-xs mb-2">6 min</span>
-                                    <h4 class="font-bold text-ink text-base mb-1">3. Explication linéaire</h4>
-                                    <p class="text-xs text-inkLight leading-relaxed">Suivre le fil du texte mouvement par mouvement. Toujours associer : <strong>Citation + Procédé précis + Interprétation</strong>.</p>
-                                </div>
+                            <div class="bg-parchment rounded-2xl p-4 border border-ink/10">
+                                <span class="text-xs font-bold text-gold uppercase">8' – 23' (15 min)</span>
+                                <h4 class="font-bold text-ink text-sm mt-1 mb-1">3. Prise de notes linéaire</h4>
+                                <p class="text-xs text-inkLight leading-relaxed">5 min par mouvement : note 3 à 4 citations courtes avec flèches (Procédé → Interprétation).</p>
                             </div>
-                            <div class="bg-white p-5 rounded-2xl border border-ink/10 shadow-sm flex flex-col justify-between">
-                                <div>
-                                    <span class="inline-block px-2.5 py-1 rounded-lg bg-sage/15 text-sage font-bold text-xs mb-2">2 min</span>
-                                    <h4 class="font-bold text-ink text-base mb-1">4. Conclusion</h4>
-                                    <p class="text-xs text-inkLight leading-relaxed">Bilan des mouvements, réponse claire à la problématique du texte et de la séquence, puis ouverture (ex: <em>Lettres persanes</em>).</p>
-                                </div>
-                            </div>
-                            <div class="bg-ink text-parchment p-5 rounded-2xl shadow-sm flex flex-col justify-between">
-                                <div>
-                                    <span class="inline-block px-2.5 py-1 rounded-lg bg-gold text-ink font-bold text-xs mb-2">+ 2 min</span>
-                                    <h4 class="font-bold text-white text-base mb-1">5. Grammaire</h4>
-                                    <p class="text-xs text-parchment/80 leading-relaxed">Répondre directement à la question posée sur la fiche : identifier, classer, analyser la fonction et la valeur sémantique.</p>
-                                </div>
+                            <div class="bg-parchment rounded-2xl p-4 border border-ink/10">
+                                <span class="text-xs font-bold text-ink uppercase">23' – 30' (7 min)</span>
+                                <h4 class="font-bold text-ink text-sm mt-1 mb-1">4. Intro, Conclu & Grammaire</h4>
+                                <p class="text-xs text-inkLight leading-relaxed">Note les mots-clés de l'intro, l'ouverture (Montesquieu / Beauvoir / Rousseau) et les étapes de grammaire.</p>
                             </div>
                         </div>
                     </div>
 
-                    <!-- Accès rapide aux 3 dossiers de textes -->
-                    <div>
-                        <h3 class="font-serif text-2xl font-bold text-ink mb-4 flex items-center gap-2">
-                            <i data-lucide="book-open" class="w-6 h-6 text-terracotta"></i>
-                            Les 3 Lettres au programme de ton oral blanc
-                        </h3>
-                        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
-                            ${Object.values(LETTERS_DATA).map((letter, idx) => `
-                                <div onclick="switchTab('${letter.id}')" class="group cursor-pointer bg-white rounded-2xl p-6 border border-ink/10 hover:border-terracotta shadow-sm hover:shadow-md transition flex flex-col justify-between">
-                                    <div>
-                                        <div class="flex items-center justify-between mb-3">
-                                            <span class="text-xs font-bold uppercase tracking-wider px-2.5 py-1 rounded-md bg-cream text-ink">Texte ${idx + 1}</span>
-                                            <span class="text-xs text-inkLight">${letter.pageRef}</span>
-                                        </div>
-                                        <h4 class="font-serif text-2xl font-bold text-ink group-hover:text-terracotta transition mb-1">${letter.number}</h4>
-                                        <p class="font-medium text-sm text-ink/90 mb-3">${letter.shortTitle}</p>
-                                        <div class="bg-parchment rounded-xl p-3 text-xs text-inkLight space-y-1.5 mb-4">
-                                            <p><strong>• Mouvements :</strong> ${letter.movements.length} étapes structurées</p>
-                                            <p><strong>• Grammaire :</strong> ${letter.grammarTopic}</p>
-                                        </div>
-                                    </div>
-                                    <div class="flex items-center justify-between pt-3 border-t border-ink/10">
-                                        <span class="text-xs font-semibold ${appState.completedLetters[letter.id] ? 'text-sage' : 'text-inkLight'}">
-                                            ${appState.completedLetters[letter.id] ? '✓ Révisée' : 'À réviser'}
-                                        </span>
-                                        <span class="inline-flex items-center gap-1 text-xs font-bold text-terracotta group-hover:translate-x-1 transition">
-                                            Ouvrir la fiche <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
-                                        </span>
-                                    </div>
-                                </div>
-                            `).join('')}
-                        </div>
-                    </div>
-
-                    <!-- Rappel sur les textes complémentaires du PDF -->
-                    <div class="bg-cream/80 rounded-2xl p-6 border border-ink/10">
-                        <h3 class="font-serif text-xl font-bold text-ink mb-2 flex items-center gap-2">
-                            <i data-lucide="sparkles" class="w-5 h-5 text-gold"></i>
-                            Boîte à outils pour l'Ouverture & l'Entretien (Textes du PDF)
-                        </h3>
-                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs sm:text-sm text-inkLight mt-3">
-                            <div class="bg-white p-4 rounded-xl border border-ink/5">
-                                <p class="font-bold text-ink mb-1">Lecture complémentaire : Montesquieu, <em>Lettres persanes</em> (Lettre 30, 1721)</p>
-                                <p>Rica à Paris découvre l'extravagance de la curiosité parisienne (« Comment peut-on être Persan ? »). Idéal en ouverture de la <strong>Lettre X</strong> pour comparer deux regards étrangers : l'étonnement humble de Zilia face aux sciences vs l'ironie de Rica face à la vanité mondaine.</p>
+                    <!-- Bloc Accroche & Présentation universelles de l'œuvre -->
+                    <div class="bg-cream/80 rounded-3xl p-6 sm:p-8 shadow-sm border-2 border-gold/40 space-y-5">
+                        <div class="flex flex-wrap items-center justify-between gap-3">
+                            <div>
+                                <span class="inline-block px-2.5 py-0.5 rounded-full bg-gold/25 text-ink text-xs font-bold uppercase tracking-wider mb-1">
+                                    Gain de temps au brouillon
+                                </span>
+                                <h3 class="font-serif text-2xl font-bold text-ink flex items-center gap-2">
+                                    <i data-lucide="sparkles" class="w-5 h-5 text-terracotta"></i>
+                                    Accroche & Présentation universelles de l'œuvre
+                                </h3>
                             </div>
-                            <div class="bg-white p-4 rounded-xl border border-ink/5">
-                                <p class="font-bold text-ink mb-1">Lectures cursives citées dans ton PDF</p>
-                                <p><strong>Condition féminine (Lettre XXXI) :</strong> <em>Le Deuxième Sexe</em> (S. de Beauvoir), <em>Indiana</em> (G. Sand), <em>La Femme gelée</em> (A. Ernaux).<br>
-                                <strong>Regard étranger & altérité (Lettres X & XXXVIII) :</strong> <em>Ourika</em> (C. de Duras), <em>Stupeur et tremblements</em> (A. Nothomb), <em>La Controverse de Valladolid</em> (J.-C. Carrière).</p>
+                            <button onclick="copySectionText('universal-intro-block')" class="text-xs bg-white text-ink hover:text-terracotta font-semibold flex items-center gap-1.5 px-3 py-2 rounded-xl border border-ink/15 shadow-sm transition">
+                                <i data-lucide="copy" class="w-3.5 h-3.5"></i> Copier le bloc
+                            </button>
+                        </div>
+
+                        <p class="text-xs sm:text-sm text-inkLight">
+                            Ces deux éléments fonctionnent pour <strong>tous les extraits</strong> des <em>Lettres d'une Péruvienne</em>. Tu peux les mémoriser à l'avance et n'écrire que les mots-clés sur ton brouillon mercredi !
+                        </p>
+
+                        <div id="universal-intro-block" class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                            <div class="bg-white rounded-2xl p-5 border border-ink/10 space-y-2">
+                                <span class="text-xs font-bold uppercase tracking-wider text-terracotta">1. Accroche universelle</span>
+                                <p class="text-sm text-ink leading-relaxed">
+                                    « Au XVIIIe siècle, les écrivains des Lumières utilisent volontiers le motif du voyage et du regard étranger — comme Montesquieu dans les <em>Lettres persanes</em> en 1721 — pour interroger les certitudes de la société européenne et réfléchir à ce qui fonde le bonheur et la justice. »
+                                </p>
+                                <p class="text-xs font-mono bg-parchment p-2.5 rounded-xl text-inkLight border border-ink/10">
+                                    <strong>Brouillon :</strong> XVIIIe Lumières → regard étranger (cf. Montesquieu, <em>Lettres persanes</em>, 1721) → interroger certitudes Europe / bonheur / justice.
+                                </p>
+                            </div>
+
+                            <div class="bg-white rounded-2xl p-5 border border-ink/10 space-y-2">
+                                <span class="text-xs font-bold uppercase tracking-wider text-sage">2. Présentation universelle de l'œuvre</span>
+                                <p class="text-sm text-ink leading-relaxed">
+                                    « Publiées en 1747 par Françoise de Graffigny, les <em>Lettres d'une Péruvienne</em> forment un roman épistolaire monodique dans lequel Zilia, jeune princesse inca arrachée à son fiancé Aza et à son pays puis recueillie par le chevalier français Déterville, découvre la France et en analyse les mœurs, les savoirs et les valeurs. »
+                                </p>
+                                <p class="text-xs font-mono bg-parchment p-2.5 rounded-xl text-inkLight border border-ink/10">
+                                    <strong>Brouillon :</strong> F. de Graffigny, <em>Lettres d'une Péruvienne</em> (1747) → roman épistolaire monodique. Zilia (princesse inca, Aza, Déterville) découvre & analyse la France.
+                                </p>
                             </div>
                         </div>
                     </div>
@@ -940,212 +1145,7 @@ Venez, Déterville, venez apprendre de moi à économiser les ressources de notr
         }
 
         // -------------------------------------------------------------------------
-        // VUE 2 : DOSSIER COMPLET D'UNE LETTRE (TEXTE + ANALYSE + GRAMMAIRE)
-        // -------------------------------------------------------------------------
-        function renderLetterAnalysisView(letter) {
-            const activeMvt = appState.activeMovement[letter.id];
-            const isCompleted = appState.completedLetters[letter.id];
-
-            return `
-                <div class="space-y-6 ${appState.hideAnalysis ? 'hide-analysis-mode' : ''}">
-                    <!-- Barre d'outils supérieure de la lettre -->
-                    <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-ink/10 flex flex-wrap items-center justify-between gap-4">
-                        <div>
-                            <div class="flex items-center gap-2 mb-1">
-                                <span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-terracotta/15 text-terracotta">${letter.contextBadge}</span>
-                                <span class="text-xs text-inkLight">${letter.pageRef}</span>
-                            </div>
-                            <h2 class="font-serif text-2xl sm:text-3xl font-bold text-ink">${letter.number} — ${letter.shortTitle}</h2>
-                        </div>
-
-                        <div class="flex flex-wrap items-center gap-2.5">
-                            <!-- Bouton Mode Cache-Analyse -->
-                            <button onclick="toggleHideAnalysis()" class="flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-semibold border transition ${appState.hideAnalysis ? 'bg-ink text-gold border-ink' : 'bg-parchment text-ink border-ink/20 hover:bg-cream'}">
-                                <i data-lucide="${appState.hideAnalysis ? 'eye' : 'eye-off'}" class="w-4 h-4"></i>
-                                <span>${appState.hideAnalysis ? 'Afficher les analyses' : 'Mode Cache-Analyse'}</span>
-                            </button>
-
-                            <!-- Bouton Marquer comme révisée -->
-                            <button onclick="toggleLetterCompleted('${letter.id}')" class="flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-semibold transition ${isCompleted ? 'bg-sage text-white' : 'bg-cream text-ink hover:bg-gold/20'}">
-                                <i data-lucide="${isCompleted ? 'check-circle-2' : 'circle'}" class="w-4 h-4"></i>
-                                <span>${isCompleted ? 'Fiche maîtrisée ✓' : 'Marquer comme révisée'}</span>
-                            </button>
-                        </div>
-                    </div>
-
-                    ${appState.hideAnalysis ? `
-                        <div class="bg-goldLight border border-gold/40 rounded-xl px-4 py-2.5 text-xs text-ink flex items-center gap-2">
-                            <i data-lucide="info" class="w-4 h-4 text-terracotta shrink-0"></i>
-                            <span><strong>Mode entraînement actif :</strong> Les interprétations sont floutées. Essaie d'analyser les citations à voix haute, puis survole ou clique sur un bloc flouté pour vérifier ta réponse !</span>
-                        </div>
-                    ` : ''}
-
-                    <!-- GRILLE PRINCIPALE : COLONNE TEXTE INTÉGRAL (STICKY SUR DESKTOP) + COLONNE ANALYSE -->
-                    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-                        
-                        <!-- COLONNE GAUCHE (5/12) : TEXTE INTÉGRAL INTERACTIF -->
-                        <div class="lg:col-span-5 lg:sticky lg:top-28 space-y-4">
-                            <div class="bg-white rounded-2xl p-5 sm:p-6 shadow-sm border border-ink/10">
-                                <div class="flex items-center justify-between border-b border-ink/10 pb-3 mb-4">
-                                    <h3 class="font-serif text-xl font-bold text-ink flex items-center gap-2">
-                                        <i data-lucide="scroll-text" class="w-5 h-5 text-terracotta"></i>
-                                        Texte intégral
-                                    </h3>
-                                    ${activeMvt !== null ? `
-                                        <button onclick="highlightMovement('${letter.id}', null)" class="text-xs text-terracotta hover:underline font-medium">
-                                            Tout désélectionner
-                                        </button>
-                                    ` : `<span class="text-[11px] text-inkLight">Clique sur un passage pour cibler le mouvement</span>`}
-                                </div>
-
-                                <!-- Légende rapide des mouvements -->
-                                <div class="flex flex-wrap gap-1.5 mb-4">
-                                    ${letter.movements.map((m, i) => {
-                                        const colors = ['bg-terracotta', 'bg-sage', 'bg-gold'];
-                                        const isSelected = activeMvt === i;
-                                        return `
-                                            <button onclick="highlightMovement('${letter.id}', ${isSelected ? 'null' : i})" class="text-[11px] px-2.5 py-1 rounded-lg font-medium flex items-center gap-1.5 transition border ${isSelected ? 'bg-ink text-white border-ink' : 'bg-parchment text-ink border-ink/10 hover:bg-cream'}">
-                                                <span class="w-2 h-2 rounded-full ${colors[i % 3]}"></span>
-                                                Mvt ${i + 1}
-                                            </button>
-                                        `;
-                                    }).join('')}
-                                </div>
-
-                                <!-- Corps du texte avec surlignage interactif -->
-                                <div class="font-serif text-[17px] sm:text-[18px] leading-relaxed text-ink space-y-4 select-text">
-                                    ${letter.segments.map(seg => `
-                                        <p onclick="highlightMovement('${letter.id}', ${seg.mvtIndex})" class="text-segment ${activeMvt === seg.mvtIndex ? 'active-mvt-' + seg.mvtIndex : ''}">
-                                            ${seg.text.replace(/\n/g, '<br>')}
-                                        </p>
-                                    `).join('')}
-                                </div>
-
-                                ${letter.footnotes.length > 0 ? `
-                                    <div class="mt-5 pt-3 border-t border-ink/10 text-xs text-inkLight space-y-1">
-                                        <p class="font-semibold text-ink/80">Notes du polycopié :</p>
-                                        ${letter.footnotes.map(fn => `<p>${fn}</p>`).join('')}
-                                    </div>
-                                ` : ''}
-                            </div>
-                        </div>
-
-                        <!-- COLONNE DROITE (7/12) : EXPLICATION LINÉAIRE COMPLÈTE TYPE ORAL DE BAC -->
-                        <div class="lg:col-span-7 space-y-6">
-                            
-                            <!-- 1. INTRODUCTION RÉDIGÉE -->
-                            <div class="bg-white rounded-2xl p-5 sm:p-6 shadow-sm border border-ink/10">
-                                <div class="flex items-center justify-between mb-4">
-                                    <h3 class="font-serif text-xl sm:text-2xl font-bold text-ink flex items-center gap-2">
-                                        <span class="w-7 h-7 rounded-lg bg-ink text-gold text-sm font-sans font-bold flex items-center justify-center">I</span>
-                                        Introduction rédigée (2 min)
-                                    </h3>
-                                    <button onclick="copySectionText('intro-${letter.id}')" class="text-xs text-inkLight hover:text-terracotta flex items-center gap-1 px-2.5 py-1 rounded-lg bg-parchment">
-                                        <i data-lucide="copy" class="w-3.5 h-3.5"></i> Copier
-                                    </button>
-                                </div>
-                                <div id="intro-${letter.id}" class="space-y-3 text-sm leading-relaxed text-ink/90 blur-target" onclick="this.classList.toggle('revealed')">
-                                    <p><strong class="text-terracotta">• Accroche :</strong> ${letter.introduction.accroche}</p>
-                                    <p><strong class="text-terracotta">• Présentation de l'œuvre :</strong> ${letter.introduction.presentation}</p>
-                                    <p><strong class="text-terracotta">• Situation du passage :</strong> ${letter.introduction.situation}</p>
-                                    <div class="bg-parchment border-l-4 border-terracotta p-3.5 rounded-r-xl my-2">
-                                        <p class="font-semibold text-ink"><strong class="text-terracotta">• Problématique :</strong> ${letter.introduction.problematique}</p>
-                                    </div>
-                                    <p><strong class="text-terracotta">• Annonce du plan linéaire :</strong> ${letter.introduction.annoncePlan}</p>
-                                </div>
-                            </div>
-
-                            <!-- 2. DÉVELOPPEMENT : ANALYSE LINÉAIRE MOUVEMENT PAR MOUVEMENT -->
-                            <div class="space-y-4">
-                                <h3 class="font-serif text-xl sm:text-2xl font-bold text-ink flex items-center gap-2 px-1">
-                                    <span class="w-7 h-7 rounded-lg bg-terracotta text-white text-sm font-sans font-bold flex items-center justify-center">II</span>
-                                    Explication linéaire détaillée (6 min)
-                                </h3>
-
-                                ${letter.movements.map((mvt, mIdx) => {
-                                    const borderColors = ['border-terracotta', 'border-sage', 'border-gold'];
-                                    const badgeColors = ['bg-terracotta text-white', 'bg-sage text-white', 'bg-gold text-ink'];
-                                    const isHighlighted = activeMvt === mIdx;
-                                    return `
-                                        <div class="bg-white rounded-2xl p-5 sm:p-6 shadow-sm border-2 transition ${isHighlighted ? borderColors[mIdx % 3] : 'border-ink/10'}">
-                                            <div class="flex flex-wrap items-start justify-between gap-2 pb-3 mb-4 border-b border-ink/10">
-                                                <div>
-                                                    <div class="flex items-center gap-2 mb-1">
-                                                        <span class="px-2.5 py-0.5 rounded-md text-xs font-bold ${badgeColors[mIdx % 3]}">Mouvement ${mIdx + 1}</span>
-                                                        <span class="text-xs font-medium text-inkLight">${mvt.lines}</span>
-                                                    </div>
-                                                    <h4 class="font-serif text-xl font-bold text-ink">${mvt.title}</h4>
-                                                </div>
-                                                <button onclick="highlightMovement('${letter.id}', ${isHighlighted ? 'null' : mIdx})" class="text-xs px-3 py-1.5 rounded-lg bg-parchment hover:bg-cream text-ink font-medium flex items-center gap-1.5 border border-ink/10">
-                                                    <i data-lucide="highlighter" class="w-3.5 h-3.5 text-terracotta"></i>
-                                                    ${isHighlighted ? 'Masquer repérage' : 'Repérer dans le texte'}
-                                                </button>
-                                            </div>
-
-                                            <!-- Idée directrice du mouvement -->
-                                            <div class="bg-cream/60 rounded-xl p-3.5 mb-4 text-xs sm:text-sm text-ink">
-                                                <strong>Idée directrice :</strong> <span class="blur-target" onclick="this.classList.toggle('revealed')">${mvt.idea}</span>
-                                            </div>
-
-                                            <!-- Liste des procédés et citations -->
-                                            <div class="space-y-4">
-                                                ${mvt.points.map(pt => `
-                                                    <div class="pl-3.5 border-l-2 border-ink/15 hover:border-terracotta transition">
-                                                        <p class="font-serif italic text-base font-semibold text-ink mb-1">${pt.quote}</p>
-                                                        <div class="blur-target space-y-1" onclick="this.classList.toggle('revealed')">
-                                                            <p class="text-xs font-semibold text-terracotta uppercase tracking-wide">→ Procédé : ${pt.device}</p>
-                                                            <p class="text-sm text-ink/90 leading-relaxed">${pt.analysis}</p>
-                                                        </div>
-                                                    </div>
-                                                `).join('')}
-                                            </div>
-                                        </div>
-                                    `;
-                                }).join('')}
-                            </div>
-
-                            <!-- 3. CONCLUSION RÉDIGÉE & OUVERTURE -->
-                            <div class="bg-white rounded-2xl p-5 sm:p-6 shadow-sm border border-ink/10">
-                                <h3 class="font-serif text-xl sm:text-2xl font-bold text-ink flex items-center gap-2 mb-4">
-                                    <span class="w-7 h-7 rounded-lg bg-sage text-white text-sm font-sans font-bold flex items-center justify-center">III</span>
-                                    Conclusion & Ouverture (2 min)
-                                </h3>
-                                <div class="space-y-3 text-sm leading-relaxed text-ink/90 blur-target" onclick="this.classList.toggle('revealed')">
-                                    <p><strong class="text-sage">• Bilan des mouvements :</strong> ${letter.conclusion.bilan}</p>
-                                    <p><strong class="text-sage">• Réponse à la problématique :</strong> ${letter.conclusion.reponsePbtq}</p>
-                                    <div class="bg-parchment border-l-4 border-sage p-3.5 rounded-r-xl">
-                                        <p><strong class="text-sage">• Ouverture littéraire :</strong> ${letter.conclusion.ouverture}</p>
-                                    </div>
-                                </div>
-                            </div>
-
-                            <!-- 4. QUESTION DE GRAMMAIRE CORRIGÉE (2 MIN) -->
-                            <div class="bg-ink text-parchment rounded-2xl p-5 sm:p-6 shadow-md border border-gold/30">
-                                <div class="flex items-center gap-2 mb-2">
-                                    <span class="px-2.5 py-0.5 rounded-md bg-gold text-ink text-xs font-bold uppercase">Question de grammaire (2 min)</span>
-                                </div>
-                                <h3 class="font-serif text-xl sm:text-2xl font-bold text-white mb-3">${letter.grammar.questionTitle}</h3>
-                                <div class="bg-white/10 rounded-xl p-3.5 text-xs sm:text-sm italic font-serif text-parchment/95 mb-4 border border-white/10">
-                                    ${letter.grammar.excerpt}
-                                </div>
-                                <div class="space-y-3.5 text-sm leading-relaxed blur-target" onclick="this.classList.toggle('revealed')">
-                                    ${letter.grammar.steps.map(st => `
-                                        <div class="bg-white/5 rounded-xl p-3.5">
-                                            <p class="font-bold text-gold mb-1">${st.stepTitle}</p>
-                                            <p class="text-parchment/90 whitespace-pre-line">${st.content}</p>
-                                        </div>
-                                    `).join('')}
-                                </div>
-                            </div>
-
-                        </div>
-                    </div>
-                </div>
-            `;
-        }
-
-        // -------------------------------------------------------------------------
-        // VUE 3 : FLASHCARDS & QUIZ DE RÉVISION ACTIVE
+        // VUE 3 : FLASHCARDS DE RÉVISION
         // -------------------------------------------------------------------------
         function renderQuizView() {
             const card = FLASHCARDS_DATA[appState.flashcardIndex];
@@ -1153,143 +1153,490 @@ Venez, Déterville, venez apprendre de moi à économiser les ressources de notr
 
             return `
                 <div class="max-w-3xl mx-auto space-y-6">
-                    <div class="bg-white rounded-2xl p-6 shadow-sm border border-ink/10 flex flex-wrap items-center justify-between gap-4">
+                    <div class="bg-white rounded-2xl p-5 shadow-sm border border-ink/10 flex flex-wrap items-center justify-between gap-3">
                         <div>
-                            <span class="text-xs font-bold uppercase tracking-wider text-terracotta">Entraînement actif</span>
-                            <h2 class="font-serif text-2xl sm:text-3xl font-bold text-ink">Flashcards Express — Oral Blanc</h2>
+                            <h2 class="font-serif text-2xl font-bold text-ink">Flashcards Express — Oral Blanc</h2>
+                            <p class="text-xs text-inkLight">Carte ${appState.flashcardIndex + 1} sur ${FLASHCARDS_DATA.length} • ${appState.knownCards.length} maîtrisée(s)</p>
                         </div>
-                        <div class="text-right">
-                            <span class="text-xs text-inkLight block">Cartes maîtrisées</span>
-                            <span class="font-bold text-lg text-sage">${appState.knownCards.length} / ${FLASHCARDS_DATA.length}</span>
+                        <button onclick="toggleKnownFlashcard()" class="px-3.5 py-2 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition ${isKnown ? 'bg-sage text-white' : 'bg-cream text-ink hover:bg-gold/20'}">
+                            <i data-lucide="${isKnown ? 'check-circle-2' : 'circle'}" class="w-4 h-4"></i>
+                            <span>${isKnown ? 'Carte acquise ✓' : 'Marquer comme acquise'}</span>
+                        </button>
+                    </div>
+
+                    <div onclick="flipFlashcard()" class="bg-white rounded-3xl p-8 sm:p-10 shadow-md border-2 ${appState.flashcardFlipped ? 'border-sage' : 'border-gold/40'} min-h-[280px] flex flex-col justify-between cursor-pointer transition hover:shadow-lg">
+                        <div class="flex items-center justify-between">
+                            <span class="px-3 py-1 rounded-full text-xs font-bold bg-parchment text-terracotta">${card.category}</span>
+                            <span class="text-xs text-inkLight flex items-center gap-1">
+                                <i data-lucide="rotate-cw" class="w-3.5 h-3.5"></i> Cliquer pour retourner
+                            </span>
+                        </div>
+
+                        <div class="my-6">
+                            ${!appState.flashcardFlipped ? `
+                                <p class="text-xs uppercase tracking-wider text-inkLight font-semibold mb-2">Question</p>
+                                <h3 class="font-serif text-2xl sm:text-3xl font-bold text-ink leading-snug">${card.question}</h3>
+                            ` : `
+                                <p class="text-xs uppercase tracking-wider text-sage font-semibold mb-2">Réponse attendue à l'oral</p>
+                                <p class="text-base sm:text-lg text-ink leading-relaxed whitespace-pre-line">${card.answer}</p>
+                            `}
+                        </div>
+
+                        <div class="text-center text-xs text-inkLight">
+                            ${appState.flashcardFlipped ? 'Appuie sur Suivant pour continuer' : 'Formule ta réponse à voix haute avant de retourner la carte'}
                         </div>
                     </div>
 
-                    <!-- Carte interactive 3D -->
-                    <div class="perspective-1000">
-                        <div onclick="flipFlashcard()" class="cursor-pointer bg-white rounded-3xl p-8 sm:p-10 min-h-[280px] shadow-md border-2 ${appState.flashcardFlipped ? 'border-sage bg-parchment' : 'border-gold/40'} flex flex-col justify-between transition-all duration-300">
-                            <div class="flex items-center justify-between">
-                                <span class="px-3 py-1 rounded-full text-xs font-semibold ${appState.flashcardFlipped ? 'bg-sage text-white' : 'bg-ink text-gold'}">
-                                    ${appState.flashcardFlipped ? 'Réponse & Analyse' : card.category}
-                                </span>
-                                <span class="text-xs font-medium text-inkLight">Carte ${appState.flashcardIndex + 1} sur ${FLASHCARDS_DATA.length}</span>
-                            </div>
-
-                            <div class="my-6 text-center">
-                                ${!appState.flashcardFlipped ? `
-                                    <p class="font-serif text-2xl sm:text-3xl font-bold text-ink leading-snug">${card.question}</p>
-                                ` : `
-                                    <p class="text-base sm:text-lg text-ink leading-relaxed whitespace-pre-line font-medium">${card.answer}</p>
-                                `}
-                            </div>
-
-                            <div class="flex items-center justify-center gap-2 text-xs text-inkLight">
-                                <i data-lucide="rotate-cw" class="w-4 h-4 text-terracotta"></i>
-                                <span>Clique sur la carte pour ${appState.flashcardFlipped ? 'revoir la question' : 'afficher la réponse'}</span>
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- Contrôles de navigation et validation -->
-                    <div class="flex flex-wrap items-center justify-between gap-3">
-                        <button onclick="prevFlashcard()" class="px-4 py-2.5 rounded-xl bg-white border border-ink/15 text-ink text-sm font-medium hover:bg-cream flex items-center gap-2">
-                            <i data-lucide="chevron-left" class="w-4 h-4"></i> Précédente
+                    <div class="flex items-center justify-between gap-4">
+                        <button onclick="prevFlashcard()" class="px-5 py-3 rounded-xl bg-white border border-ink/15 hover:bg-cream text-ink text-sm font-semibold flex items-center gap-2">
+                            <i data-lucide="arrow-left" class="w-4 h-4"></i> Précédente
                         </button>
-
-                        <button onclick="toggleKnownFlashcard()" class="px-5 py-2.5 rounded-xl text-sm font-semibold flex items-center gap-2 transition shadow-sm ${isKnown ? 'bg-sage text-white' : 'bg-gold text-ink hover:bg-gold/90'}">
-                            <i data-lucide="${isKnown ? 'check-circle-2' : 'bookmark-check'}" class="w-4 h-4"></i>
-                            <span>${isKnown ? 'Carte acquise ✓' : 'Je maîtrise cette notion'}</span>
+                        <button onclick="flipFlashcard()" class="px-6 py-3 rounded-xl bg-ink text-gold text-sm font-semibold">
+                            ${appState.flashcardFlipped ? 'Voir la question' : 'Voir la réponse'}
                         </button>
-
-                        <button onclick="nextFlashcard()" class="px-4 py-2.5 rounded-xl bg-white border border-ink/15 text-ink text-sm font-medium hover:bg-cream flex items-center gap-2">
-                            Suivante <i data-lucide="chevron-right" class="w-4 h-4"></i>
+                        <button onclick="nextFlashcard()" class="px-5 py-3 rounded-xl bg-terracotta hover:bg-terracottaDark text-white text-sm font-semibold flex items-center gap-2">
+                            Suivante <i data-lucide="arrow-right" class="w-4 h-4"></i>
                         </button>
                     </div>
                 </div>
             `;
         }
 
-        // -------------------------------------------------------------------------
-        // VUE 4 : CHRONOMÈTRE SIMULATION ORAL BLANC (12 MINUTES)
-        // -------------------------------------------------------------------------
-        let timerInterval = null;
-        let timerSeconds = 12 * 60; // 12 minutes au total (10 min exposé + 2 min grammaire)
+        // =========================================================================
+        // 5B. VUE LETTRE (ANALYSE LINÉAIRE, BROUILLON 30', CODE COULEUR & GRAMMAIRE)
+        // =========================================================================
+        function buildQuoteColorMap(letter) {
+            const map = new Map();
+            let colorIdx = 0;
+            letter.movements.forEach((mvt, mIdx) => {
+                mvt.points.forEach((pt, pIdx) => {
+                    const key = `${letter.id}-m${mIdx}-p${pIdx}`;
+                    const palette = QUOTE_COLOR_PALETTE[colorIdx % QUOTE_COLOR_PALETTE.length];
+                    colorIdx++;
+                    map.set(key, palette);
+                });
+            });
+            return map;
+        }
+
+        function escapeRegExp(str) {
+            return str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        }
+
+        function formatSegmentWithQuoteColors(letter, rawText, quoteColorMap, showColors) {
+            let html = rawText;
+            if (!showColors) return html;
+
+            // Collecte tous les extraits ciblés de cette lettre
+            const targets = [];
+            letter.movements.forEach((mvt, mIdx) => {
+                mvt.points.forEach((pt, pIdx) => {
+                    const key = `${letter.id}-m${mIdx}-p${pIdx}`;
+                    const palette = quoteColorMap.get(key);
+                    (pt.textMatches || []).forEach(matchStr => {
+                        if (matchStr && matchStr.trim().length > 0) {
+                            targets.push({ matchStr, key, palette });
+                        }
+                    });
+                });
+            });
+
+            // Tri par longueur décroissante pour éviter qu'un court extrait ne coupe un extrait plus long
+            targets.sort((a, b) => b.matchStr.length - a.matchStr.length);
+
+            const placeholders = [];
+            targets.forEach((item, idx) => {
+                const regex = new RegExp(escapeRegExp(item.matchStr), 'g');
+                if (regex.test(html)) {
+                    const token = `___QUOTE_TOKEN_${idx}___`;
+                    html = html.replace(new RegExp(escapeRegExp(item.matchStr), 'g'), token);
+                    placeholders.push({
+                        token,
+                        replacement: `<span class="quote-inline" data-quote-key="${item.key}" style="background-color:${item.palette.bg};border-bottom-color:${item.palette.border};color:${item.palette.text};" onmouseenter="focusQuotePair('${item.key}', true)" onmouseleave="focusQuotePair('${item.key}', false)" onclick="event.stopPropagation(); scrollToAnalysisPoint('${item.key}');" title="Cliquer pour voir l'analyse de cet extrait">${item.matchStr}</span>`
+                    });
+                }
+            });
+
+            placeholders.forEach(p => {
+                html = html.split(p.token).join(p.replacement);
+            });
+
+            return html;
+        }
+
+        function renderLetterView(letter) {
+            const isNotesMode = appState.viewMode === 'notes';
+            const isHidden = appState.hideAnalysis;
+            const showColors = appState.showQuoteColors;
+            const activeMvt = appState.activeMovement[letter.id];
+            const isCompleted = !!appState.completedLetters[letter.id];
+            const quoteColorMap = buildQuoteColorMap(letter);
+
+            const badgeColors = {
+                terracotta: 'bg-terracotta/15 text-terracotta border-terracotta/30',
+                sage: 'bg-sage/15 text-sage border-sage/30',
+                gold: 'bg-gold/20 text-ink border-gold/40'
+            };
+            const accentStyle = badgeColors[letter.accentColor] || badgeColors.terracotta;
+
+            const segmentsHtml = letter.segments.map(seg => {
+                const isHighlightedMvt = activeMvt === seg.mvtIndex;
+                const mvtClass = isHighlightedMvt ? `active-mvt-${seg.mvtIndex}` : '';
+                const formattedText = formatSegmentWithQuoteColors(letter, seg.text, quoteColorMap, showColors);
+                return `
+                    <p onclick="highlightMovement('${letter.id}', ${seg.mvtIndex})" class="text-segment ${mvtClass} mb-4 last:mb-0 text-sm sm:text-base leading-relaxed text-ink">
+                        ${formattedText}
+                    </p>
+                `;
+            }).join('');
+
+            const footnotesHtml = letter.footnotes && letter.footnotes.length > 0
+                ? `<div class="mt-4 pt-3 border-t border-ink/10 space-y-1 text-xs text-inkLight italic">
+                    ${letter.footnotes.map(fn => `<p>${fn}</p>`).join('')}
+                   </div>`
+                : '';
+
+            const introHtml = !isNotesMode ? `
+                <div class="bg-white rounded-2xl p-5 sm:p-6 shadow-sm border border-ink/10 space-y-3">
+                    <div class="flex items-center justify-between">
+                        <h3 class="font-serif text-xl font-bold text-ink flex items-center gap-2">
+                            <i data-lucide="book-open" class="w-5 h-5 text-terracotta"></i>
+                            Introduction rédigée
+                        </h3>
+                        <button onclick="copySectionText('intro-full-${letter.id}')" class="text-xs text-inkLight hover:text-terracotta flex items-center gap-1">
+                            <i data-lucide="copy" class="w-3.5 h-3.5"></i> Copier
+                        </button>
+                    </div>
+                    <div id="intro-full-${letter.id}" class="space-y-2.5 text-sm text-ink leading-relaxed blur-target" onclick="this.classList.toggle('revealed')">
+                        <p><strong class="text-terracotta">Accroche :</strong> ${letter.introduction.accroche}</p>
+                        <p><strong class="text-terracotta">Présentation de l'œuvre :</strong> ${letter.introduction.presentation}</p>
+                        <p><strong class="text-terracotta">Situation du passage :</strong> ${letter.introduction.situation}</p>
+                        <p><strong class="text-terracotta">Problématique :</strong> <em>${letter.introduction.problematique}</em></p>
+                        <p><strong class="text-terracotta">Annonce du plan :</strong> ${letter.introduction.annoncePlan}</p>
+                    </div>
+                </div>
+            ` : `
+                <div class="draft-paper rounded-2xl p-5 sm:p-6 shadow-sm border-2 border-terracotta/30 space-y-2">
+                    <div class="flex items-center justify-between mb-1">
+                        <span class="text-xs font-bold uppercase tracking-wider text-terracotta flex items-center gap-1.5">
+                            <i data-lucide="file-edit" class="w-4 h-4"></i> Brouillon 30' — Introduction (Mots-clés)
+                        </span>
+                        <button onclick="copySectionText('intro-notes-${letter.id}')" class="text-xs bg-white px-2.5 py-1 rounded-lg border border-ink/10 text-inkLight hover:text-terracotta">
+                            Copier notes
+                        </button>
+                    </div>
+                    <div id="intro-notes-${letter.id}" class="text-xs sm:text-sm font-mono text-ink blur-target space-y-1.5" onclick="this.classList.toggle('revealed')">
+                        <p><strong>Accroche :</strong> ${letter.notesIntro.accroche}</p>
+                        <p><strong>Œuvre :</strong> ${letter.notesIntro.auteurOeuvre}</p>
+                        <p><strong>Situation :</strong> ${letter.notesIntro.situation}</p>
+                        <p><strong>Problématique :</strong> ${letter.notesIntro.problematique}</p>
+                        <p><strong>Plan :</strong> ${letter.notesIntro.plan}</p>
+                    </div>
+                </div>
+            `;
+
+            const movementsHtml = letter.movements.map((mvt, mIdx) => {
+                const isSelected = activeMvt === mIdx;
+                if (!isNotesMode) {
+                    return `
+                        <div class="bg-white rounded-2xl p-5 sm:p-6 shadow-sm border ${isSelected ? 'border-terracotta ring-2 ring-terracotta/20' : 'border-ink/10'} transition">
+                            <div class="flex flex-wrap items-start justify-between gap-2 mb-3">
+                                <div>
+                                    <span class="text-xs font-bold uppercase tracking-wider text-terracotta">${mvt.lines}</span>
+                                    <h4 class="font-serif text-xl font-bold text-ink mt-0.5">${mvt.title}</h4>
+                                </div>
+                                <button onclick="highlightMovement('${letter.id}', ${isSelected ? 'null' : mIdx})" class="text-xs px-3 py-1.5 rounded-lg font-medium transition ${isSelected ? 'bg-terracotta text-white' : 'bg-parchment text-ink hover:bg-gold/20'}">
+                                    ${isSelected ? 'Masquer sur texte' : 'Surligner sur texte'}
+                                </button>
+                            </div>
+                            <p class="text-xs sm:text-sm bg-parchment/80 p-3 rounded-xl text-inkLight mb-4 border-l-4 border-gold">
+                                <strong class="text-ink">Idée directrice :</strong> ${mvt.idea}
+                            </p>
+                            <div class="space-y-4 blur-target" onclick="this.classList.toggle('revealed')">
+                                ${mvt.points.map((pt, pIdx) => {
+                                    const key = `${letter.id}-m${mIdx}-p${pIdx}`;
+                                    const palette = quoteColorMap.get(key);
+                                    const quoteBadgeStyle = showColors && palette
+                                        ? `background-color:${palette.bg};border-bottom:2.5px solid ${palette.border};color:${palette.text};padding:2px 6px;border-radius:5px;`
+                                        : 'color:#1A2238;font-weight:600;';
+                                    return `
+                                        <div id="analysis-point-${key}" data-quote-key="${key}" onmouseenter="focusQuotePair('${key}', true)" onmouseleave="focusQuotePair('${key}', false)" class="border-l-2 border-ink/15 pl-4 py-1.5 rounded-r-lg transition">
+                                            <div class="flex flex-wrap items-center gap-2 mb-1">
+                                                <span class="text-sm" style="${quoteBadgeStyle}">${pt.quote}</span>
+                                            </div>
+                                            <p class="text-xs font-semibold text-sage mb-1">Procédé : ${pt.device}</p>
+                                            <p class="text-sm text-ink leading-relaxed">${pt.analysis}</p>
+                                        </div>
+                                    `;
+                                }).join('')}
+                            </div>
+                        </div>
+                    `;
+                } else {
+                    return `
+                        <div class="draft-paper rounded-2xl p-5 sm:p-6 shadow-sm border-2 ${isSelected ? 'border-terracotta' : 'border-ink/15'} transition">
+                            <div class="flex flex-wrap items-start justify-between gap-2 mb-2">
+                                <div>
+                                    <span class="text-xs font-mono font-bold text-terracotta">${mvt.draftBounds}</span>
+                                    <h4 class="font-serif text-lg sm:text-xl font-bold text-ink">${mvt.title}</h4>
+                                </div>
+                                <button onclick="highlightMovement('${letter.id}', ${isSelected ? 'null' : mIdx})" class="text-xs px-2.5 py-1 rounded-lg font-medium bg-white border border-ink/15 text-ink hover:bg-cream">
+                                    ${isSelected ? 'Actif' : 'Repérer'}
+                                </button>
+                            </div>
+                            <p class="text-xs font-mono text-sage font-semibold mb-3">Idée : ${mvt.draftIdea}</p>
+                            <ul class="space-y-2 text-xs sm:text-sm font-mono text-ink blur-target" onclick="this.classList.toggle('revealed')">
+                                ${mvt.points.map((pt, pIdx) => {
+                                    const key = `${letter.id}-m${mIdx}-p${pIdx}`;
+                                    const palette = quoteColorMap.get(key);
+                                    const lineStyle = showColors && palette
+                                        ? `border-left:4px solid ${palette.border};background-color:${palette.bg};padding:4px 8px;border-radius:6px;`
+                                        : 'padding:2px 0;';
+                                    return `
+                                        <li id="analysis-point-${key}" data-quote-key="${key}" onmouseenter="focusQuotePair('${key}', true)" onmouseleave="focusQuotePair('${key}', false)" style="${lineStyle}" class="transition">
+                                            • ${pt.noteLine}
+                                        </li>
+                                    `;
+                                }).join('')}
+                            </ul>
+                        </div>
+                    `;
+                }
+            }).join('');
+
+            const conclusionHtml = !isNotesMode ? `
+                <div class="bg-white rounded-2xl p-5 sm:p-6 shadow-sm border border-ink/10 space-y-3">
+                    <h3 class="font-serif text-xl font-bold text-ink flex items-center gap-2">
+                        <i data-lucide="flag" class="w-5 h-5 text-sage"></i>
+                        Conclusion & Ouverture
+                    </h3>
+                    <div class="space-y-2.5 text-sm text-ink leading-relaxed blur-target" onclick="this.classList.toggle('revealed')">
+                        <p><strong class="text-sage">Bilan :</strong> ${letter.conclusion.bilan}</p>
+                        <p><strong class="text-sage">Réponse à la problématique :</strong> ${letter.conclusion.reponsePbtq}</p>
+                        <p><strong class="text-sage">Ouverture :</strong> ${letter.conclusion.ouverture}</p>
+                    </div>
+                </div>
+            ` : `
+                <div class="draft-paper rounded-2xl p-5 sm:p-6 shadow-sm border-2 border-sage/30 space-y-1.5">
+                    <span class="text-xs font-bold uppercase tracking-wider text-sage flex items-center gap-1.5 mb-1">
+                        <i data-lucide="flag" class="w-4 h-4"></i> Brouillon 30' — Conclusion & Ouverture
+                    </span>
+                    <div class="text-xs sm:text-sm font-mono text-ink blur-target space-y-1.5" onclick="this.classList.toggle('revealed')">
+                        <p><strong>Bilan :</strong> ${letter.notesConclusion.bilan}</p>
+                        <p><strong>Réponse pbtq :</strong> ${letter.notesConclusion.reponsePbtq}</p>
+                        <p><strong>Ouverture :</strong> ${letter.notesConclusion.ouverture}</p>
+                    </div>
+                </div>
+            `;
+
+            const grammarHtml = !isNotesMode ? `
+                <div class="bg-cream/90 rounded-2xl p-5 sm:p-6 shadow-sm border border-gold/40 space-y-4">
+                    <div>
+                        <span class="text-xs font-bold uppercase tracking-wider text-terracotta">Question de grammaire (2 min à l'oral)</span>
+                        <h3 class="font-serif text-xl font-bold text-ink mt-0.5">${letter.grammar.questionTitle}</h3>
+                        <p class="text-xs text-inkLight mt-1 italic">${letter.grammar.excerpt}</p>
+                    </div>
+                    <div class="space-y-3 blur-target" onclick="this.classList.toggle('revealed')">
+                        ${letter.grammar.steps.map(st => `
+                            <div class="bg-white rounded-xl p-4 border border-ink/10">
+                                <h4 class="font-bold text-sm text-ink mb-1">${st.stepTitle}</h4>
+                                <p class="text-xs sm:text-sm text-inkLight whitespace-pre-line leading-relaxed">${st.content}</p>
+                            </div>
+                        `).join('')}
+                    </div>
+                </div>
+            ` : `
+                <div class="draft-paper rounded-2xl p-5 sm:p-6 shadow-sm border-2 border-gold/50 space-y-2">
+                    <span class="text-xs font-bold uppercase tracking-wider text-terracotta flex items-center gap-1.5">
+                        <i data-lucide="spell-check" class="w-4 h-4"></i> Brouillon 30' — Grammaire : ${letter.grammar.questionTitle}
+                    </span>
+                    <div class="text-xs sm:text-sm font-mono text-ink blur-target space-y-1.5" onclick="this.classList.toggle('revealed')">
+                        ${letter.grammar.draftSteps.map(line => `<p>${line}</p>`).join('')}
+                    </div>
+                </div>
+            `;
+
+            return `
+                <div class="${isHidden ? 'hide-analysis-mode' : ''} space-y-6">
+                    <!-- En-tête de la lettre et contrôles -->
+                    <div class="bg-white rounded-2xl p-4 sm:p-6 shadow-sm border border-ink/10 flex flex-wrap items-center justify-between gap-4">
+                        <div>
+                            <div class="flex flex-wrap items-center gap-2 mb-1">
+                                <span class="px-2.5 py-0.5 rounded-full text-xs font-bold border ${accentStyle}">${letter.number}</span>
+                                <span class="text-xs text-inkLight">${letter.pageRef} • ${letter.contextBadge}</span>
+                            </div>
+                            <h2 class="font-serif text-2xl sm:text-3xl font-bold text-ink">${letter.shortTitle}</h2>
+                        </div>
+
+                        <div class="flex flex-wrap items-center gap-2">
+                            <!-- Bascule Rédaction complète / Prise de notes 30 min -->
+                            <div class="inline-flex rounded-xl bg-parchment p-1 border border-ink/10">
+                                <button onclick="setViewMode('full')" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition ${!isNotesMode ? 'bg-ink text-white shadow-sm' : 'text-inkLight hover:text-ink'}">
+                                    Rédaction complète
+                                </button>
+                                <button onclick="setViewMode('notes')" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition ${isNotesMode ? 'bg-terracotta text-white shadow-sm' : 'text-inkLight hover:text-ink'}">
+                                    Prise de notes (30')
+                                </button>
+                            </div>
+
+                            <!-- Bascule Code couleur des extraits -->
+                            <button onclick="toggleQuoteColors()" class="px-3 py-2 rounded-xl text-xs font-semibold border transition flex items-center gap-1.5 ${showColors ? 'bg-gold/20 border-gold text-ink' : 'bg-white border-ink/15 text-inkLight hover:text-ink'}">
+                                <i data-lucide="highlighter" class="w-3.5 h-3.5"></i>
+                                <span>Code couleur ${showColors ? 'ON' : 'OFF'}</span>
+                            </button>
+
+                            <!-- Bascule Cache-Analyse -->
+                            <button onclick="toggleHideAnalysis()" class="px-3 py-2 rounded-xl text-xs font-semibold border transition flex items-center gap-1.5 ${isHidden ? 'bg-sage text-white border-sage' : 'bg-white border-ink/15 text-inkLight hover:text-ink'}">
+                                <i data-lucide="${isHidden ? 'eye' : 'eye-off'}" class="w-3.5 h-3.5"></i>
+                                <span>${isHidden ? 'Révéler tout' : 'Cache-Analyse'}</span>
+                            </button>
+
+                            <!-- Marquer comme révisé -->
+                            <button onclick="toggleLetterCompleted('${letter.id}')" class="px-3 py-2 rounded-xl text-xs font-semibold border transition flex items-center gap-1.5 ${isCompleted ? 'bg-ink text-gold border-ink' : 'bg-white border-ink/15 text-inkLight hover:text-ink'}">
+                                <i data-lucide="${isCompleted ? 'check-circle-2' : 'circle'}" class="w-3.5 h-3.5"></i>
+                                <span>${isCompleted ? 'Révisée' : 'Valider'}</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Grille à 2 colonnes : Texte intégral à gauche, Analyse linéaire à droite -->
+                    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+                        <!-- Colonne gauche : Texte -->
+                        <div class="lg:col-span-5 bg-white rounded-2xl p-5 sm:p-6 shadow-sm border border-ink/10 lg:sticky lg:top-28">
+                            <div class="flex items-center justify-between mb-3 pb-2 border-b border-ink/10">
+                                <h3 class="font-serif text-lg font-bold text-ink flex items-center gap-2">
+                                    <i data-lucide="scroll-text" class="w-4 h-4 text-terracotta"></i>
+                                    Texte de la ${letter.number}
+                                </h3>
+                                ${activeMvt !== null ? `<button onclick="highlightMovement('${letter.id}', null)" class="text-xs text-terracotta font-semibold hover:underline">Tout afficher</button>` : ''}
+                            </div>
+                            <p class="text-[11px] text-inkLight mb-3">
+                                Astuce : clique sur un paragraphe pour repérer un mouvement, ou clique sur un extrait souligné en couleur pour aller à son analyse.
+                            </p>
+                            <div class="bg-parchment/60 p-4 rounded-xl border border-ink/5">
+                                ${segmentsHtml}
+                                ${footnotesHtml}
+                            </div>
+                        </div>
+
+                        <!-- Colonne droite : Intro, Mouvements, Conclusion, Grammaire -->
+                        <div class="lg:col-span-7 space-y-6">
+                            ${introHtml}
+                            ${movementsHtml}
+                            ${conclusionHtml}
+                            ${grammarHtml}
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        // =========================================================================
+        // 5C. VUE ENTRAÎNEMENT (CHRONOMÈTRE 30' BROUILLON / 12' ORAL + BLOC-NOTES)
+        // =========================================================================
+        let timerMode = 'prep30'; // 'prep30' (30 min brouillon) ou 'oral12' (12 min passage oral)
+        let timerSeconds = 30 * 60;
         let timerRunning = false;
+        let timerInterval = null;
 
         function formatTime(sec) {
-            const m = Math.floor(sec / 60);
-            const s = sec % 60;
-            return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+            const m = Math.floor(sec / 60).toString().padStart(2, '0');
+            const s = (sec % 60).toString().padStart(2, '0');
+            return `${m}:${s}`;
         }
 
         function getTimerPhase(sec) {
-            const elapsed = (12 * 60) - sec;
-            if (elapsed < 120) return { label: "Phase 1 : Introduction (0' à 2')", color: "text-gold" };
-            if (elapsed < 240) return { label: "Phase 2 : Lecture expressive (2' à 4')", color: "text-terracotta" };
-            if (elapsed < 600) return { label: "Phase 3 : Analyse linéaire (4' à 10')", color: "text-sage" };
-            if (elapsed < 720) return { label: "Phase 4 : Conclusion & Grammaire (10' à 12')", color: "text-gold" };
-            return { label: "Temps écoulé ! Place à l'entretien (8 min)", color: "text-terracotta" };
+            if (timerMode === 'prep30') {
+                const elapsed = 30 * 60 - sec;
+                if (elapsed < 3 * 60) return { label: "Phase 1 (0'–3') : Lecture attentive & repérage grammaire", color: 'text-terracotta' };
+                if (elapsed < 8 * 60) return { label: "Phase 2 (3'–8') : Découpage en 3 mouvements & problématique", color: 'text-sage' };
+                if (elapsed < 23 * 60) return { label: "Phase 3 (8'–23') : Prise de notes télégraphique (Citations → Procédés → Effets)", color: 'text-gold' };
+                return { label: "Phase 4 (23'–30') : Mots-clés intro/conclu, ouverture & relecture grammaire", color: 'text-ink' };
+            } else {
+                const elapsed = 12 * 60 - sec;
+                if (elapsed < 2 * 60) return { label: "Partie 1 (0'–2') : Lecture expressive à voix haute", color: 'text-terracotta' };
+                if (elapsed < 10 * 60) return { label: "Partie 2 (2'–10') : Explication linéaire (Intro → 3 Mvts → Conclu)", color: 'text-sage' };
+                return { label: "Partie 3 (10'–12') : Question de grammaire (2 min)", color: 'text-gold' };
+            }
         }
 
         function renderChronoView() {
             const phase = getTimerPhase(timerSeconds);
-            const checklistItems = [
-                { id: 'c1', time: "0'00 - 2'00", text: "Accroche + présentation de Graffigny (1747) + situation du texte + problématique + annonce des mouvements." },
-                { id: 'c2', time: "2'00 - 4'00", text: "Lecture expressive à voix haute (ton juste, liaisons, respect de la ponctuation)." },
-                { id: 'c3', time: "4'00 - 10'00", text: "Analyse linéaire : annoncer chaque mouvement, citer précisément, nommer les procédés et interpréter." },
-                { id: 'c4', time: "10'00 - 11'00", text: "Conclusion : bilan + réponse directe à la problématique + ouverture (Montesquieu / Rousseau)." },
-                { id: 'c5', time: "11'00 - 12'00", text: "Question de grammaire : identification précise, analyse syntaxique et valeur sémantique." }
+            const prepSteps = [
+                { id: 'p1', label: "J'ai lu le texte à voix haute et noté les liaisons / pauses" },
+                { id: 'p2', label: "J'ai délimité les 3 mouvements (premier & dernier mots) et formulé ma problématique" },
+                { id: 'p3', label: "J'ai noté des citations courtes + procédés + effets (sans rédiger de phrases longues)" },
+                { id: 'p4', label: "J'ai préparé mon intro, ma conclusion avec ouverture et les étapes de grammaire" }
             ];
+            const oralSteps = [
+                { id: 'o1', label: "Lecture fluide, expressive et soignée (environ 2 min)" },
+                { id: 'o2', label: "Introduction complète (accroche, œuvre, situation, problématique, plan)" },
+                { id: 'o3', label: "Analyse linéaire en 3 mouvements appuyée sur des citations précises" },
+                { id: 'o4', label: "Conclusion synthétique + ouverture + réponse structurée à la question de grammaire" }
+            ];
+            const currentSteps = timerMode === 'prep30' ? prepSteps : oralSteps;
+            const currentCheckStore = timerMode === 'prep30' ? appState.prepChecklist : appState.checklist;
 
             return `
-                <div class="max-w-4xl mx-auto grid grid-cols-1 md:grid-cols-12 gap-6">
-                    <!-- Bloc Chronomètre -->
-                    <div class="md:col-span-6 bg-ink text-parchment rounded-3xl p-6 sm:p-8 shadow-lg flex flex-col items-center justify-between text-center border border-gold/30">
-                        <div>
-                            <span class="px-3 py-1 rounded-full bg-white/10 text-gold text-xs font-semibold uppercase tracking-wider">Simulation Conditions Examen</span>
-                            <h2 class="font-serif text-2xl font-bold text-white mt-2">Chronomètre Oral (12 min)</h2>
-                        </div>
-
-                        <div class="my-8">
-                            <div id="chrono-display" class="font-mono text-6xl sm:text-7xl font-bold tracking-tight text-white">
-                                ${formatTime(timerSeconds)}
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+                    <!-- Chronomètre & Checklist -->
+                    <div class="lg:col-span-6 bg-white rounded-3xl p-6 sm:p-8 shadow-sm border border-ink/10 space-y-6">
+                        <div class="flex items-center justify-between gap-2">
+                            <h2 class="font-serif text-2xl font-bold text-ink">Simulateur d'Oral Blanc</h2>
+                            <div class="inline-flex rounded-xl bg-parchment p-1 border border-ink/10">
+                                <button onclick="switchTimerMode('prep30')" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition ${timerMode === 'prep30' ? 'bg-terracotta text-white' : 'text-inkLight'}">
+                                    Brouillon 30'
+                                </button>
+                                <button onclick="switchTimerMode('oral12')" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition ${timerMode === 'oral12' ? 'bg-ink text-white' : 'text-inkLight'}">
+                                    Passage 12'
+                                </button>
                             </div>
-                            <p id="chrono-phase" class="mt-3 text-sm font-semibold ${phase.color}">
-                                ${phase.label}
-                            </p>
                         </div>
 
-                        <div class="w-full space-y-3">
-                            <div class="flex items-center justify-center gap-3">
-                                <button onclick="toggleTimer()" class="flex-1 py-3 px-5 rounded-xl font-bold text-sm flex items-center justify-center gap-2 transition ${timerRunning ? 'bg-gold text-ink' : 'bg-terracotta text-white hover:bg-terracottaDark'}">
+                        <div class="bg-parchment rounded-2xl p-6 text-center border border-ink/10">
+                            <div id="chrono-display" class="font-mono text-5xl sm:text-6xl font-bold text-ink tracking-tight">${formatTime(timerSeconds)}</div>
+                            <p id="chrono-phase" class="mt-3 text-sm font-semibold ${phase.color}">${phase.label}</p>
+                            <div class="flex items-center justify-center gap-3 mt-5">
+                                <button onclick="toggleTimer()" class="px-5 py-2.5 rounded-xl bg-terracotta hover:bg-terracottaDark text-white text-sm font-semibold flex items-center gap-2 transition">
                                     <i data-lucide="${timerRunning ? 'pause' : 'play'}" class="w-4 h-4"></i>
-                                    <span id="chrono-btn-text">${timerRunning ? 'Pause' : 'Démarrer l\'oral'}</span>
+                                    <span>${timerRunning ? 'Pause' : 'Démarrer'}</span>
                                 </button>
-                                <button onclick="resetTimer()" class="py-3 px-4 rounded-xl bg-white/10 hover:bg-white/20 text-white text-sm font-medium" title="Réinitialiser à 12:00">
+                                <button onclick="resetTimer()" class="px-4 py-2.5 rounded-xl bg-white hover:bg-cream border border-ink/15 text-ink text-sm font-semibold flex items-center gap-2 transition">
                                     <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+                                    <span>Réinitialiser</span>
                                 </button>
                             </div>
-                            <div class="flex justify-center gap-2 pt-2">
-                                <button onclick="setPresetTimer(600)" class="text-xs px-3 py-1.5 rounded-lg bg-white/5 hover:bg-white/15 text-parchment/80">Exposé seul (10')</button>
-                                <button onclick="setPresetTimer(120)" class="text-xs px-3 py-1.5 rounded-lg bg-white/5 hover:bg-white/15 text-parchment/80">Grammaire seule (2')</button>
-                            </div>
+                        </div>
+
+                        <div class="space-y-2.5">
+                            <h3 class="text-xs font-bold uppercase tracking-wider text-inkLight">Checklist de réussite</h3>
+                            ${currentSteps.map(step => {
+                                const checked = !!currentCheckStore[step.id];
+                                return `
+                                    <label onclick="toggleAnyChecklist('${step.id}')" class="flex items-start gap-3 p-3 rounded-xl bg-parchment/70 hover:bg-parchment cursor-pointer transition border border-ink/5">
+                                        <input type="checkbox" ${checked ? 'checked' : ''} class="mt-0.5 accent-terracotta rounded pointer-events-none">
+                                        <span class="text-xs sm:text-sm ${checked ? 'line-through text-inkLight' : 'text-ink font-medium'}">${step.label}</span>
+                                    </label>
+                                `;
+                            }).join('')}
                         </div>
                     </div>
 
-                    <!-- Checklist de passage -->
-                    <div class="md:col-span-6 bg-white rounded-3xl p-6 sm:p-8 shadow-sm border border-ink/10">
-                        <h3 class="font-serif text-2xl font-bold text-ink mb-2">Checklist de ton passage</h3>
-                        <p class="text-xs text-inkLight mb-5">Coche les étapes au fur et à mesure de ton entraînement à voix haute :</p>
-                        <div class="space-y-3">
-                            ${checklistItems.map(item => `
-                                <label class="flex items-start gap-3 p-3 rounded-xl border cursor-pointer transition ${appState.checklist[item.id] ? 'bg-sage/10 border-sage/30' : 'bg-parchment/60 border-ink/10 hover:bg-cream'}">
-                                    <input type="checkbox" ${appState.checklist[item.id] ? 'checked' : ''} onchange="toggleChecklist('${item.id}')" class="mt-1 rounded text-terracotta focus:ring-terracotta">
-                                    <div class="text-xs sm:text-sm">
-                                        <span class="font-bold text-terracotta block">${item.time}</span>
-                                        <span class="${appState.checklist[item.id] ? 'line-through text-inkLight' : 'text-ink'}">${item.text}</span>
-                                    </div>
-                                </label>
-                            `).join('')}
+                    <!-- Bloc-notes d'entraînement rapide -->
+                    <div class="lg:col-span-6 draft-paper rounded-3xl p-6 sm:p-8 shadow-sm border-2 border-ink/15 space-y-4">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <span class="text-xs font-bold uppercase tracking-wider text-terracotta">Feuille de brouillon interactive</span>
+                                <h3 class="font-serif text-2xl font-bold text-ink">Entraîne-toi à noter vite</h3>
+                            </div>
+                            <button onclick="clearUserDraft()" class="text-xs px-3 py-1.5 rounded-lg bg-white border border-ink/15 text-inkLight hover:text-terracotta font-semibold">
+                                Effacer
+                            </button>
                         </div>
+                        <p class="text-xs text-inkLight">
+                            Teste ta rapidité : note le découpage en 3 mouvements (1er et dernier mots), tes mots-clés d'intro et tes flèches « Citation → Procédé → Effet ».
+                        </p>
+                        <textarea oninput="saveUserDraft(this.value)" rows="14" placeholder="Ex. Lettre X — Mvt 1 (« Je suis enfin arrivée… » → « …doute presque de ce que je vois. ») : « enfin arrivée [...] mais » → antithèse → désillusion..." class="w-full bg-white/80 rounded-2xl p-4 text-xs sm:text-sm font-mono text-ink border border-ink/15 focus:outline-none focus:ring-2 focus:ring-terracotta/40 leading-relaxed">${appState.userDraftNotes || ''}</textarea>
                     </div>
                 </div>
             `;
@@ -1298,6 +1645,17 @@ Venez, Déterville, venez apprendre de moi à économiser les ressources de notr
         // =========================================================================
         // 6. INTERACTIONS UTILISATEUR
         // =========================================================================
+        function setViewMode(mode) {
+            appState.viewMode = mode;
+            saveState();
+            renderCurrentView();
+        }
+
+        function openLetterWithMode(letterId, mode) {
+            appState.viewMode = mode;
+            switchTab(letterId);
+        }
+
         function highlightMovement(letterId, mvtIndex) {
             appState.activeMovement[letterId] = mvtIndex;
             renderCurrentView();
@@ -1307,6 +1665,35 @@ Venez, Déterville, venez apprendre de moi à économiser les ressources de notr
             appState.hideAnalysis = !appState.hideAnalysis;
             saveState();
             renderCurrentView();
+        }
+
+        function toggleQuoteColors() {
+            appState.showQuoteColors = !appState.showQuoteColors;
+            saveState();
+            renderCurrentView();
+        }
+
+        // Met en surbrillance simultanée l'extrait dans le texte et son bloc dans l'analyse au survol
+        function focusQuotePair(key, isFocused) {
+            document.querySelectorAll(`[data-quote-key="${key}"]`).forEach(el => {
+                if (isFocused) el.classList.add('quote-focused');
+                else el.classList.remove('quote-focused');
+            });
+            const pointEl = document.getElementById(`analysis-point-${key}`);
+            if (pointEl) {
+                if (isFocused) pointEl.classList.add('bg-cream/70');
+                else pointEl.classList.remove('bg-cream/70');
+            }
+        }
+
+        // Fait défiler automatiquement vers l'analyse correspondante lorsqu'on clique sur un extrait souligné dans le texte
+        function scrollToAnalysisPoint(key) {
+            const pointEl = document.getElementById(`analysis-point-${key}`);
+            if (pointEl) {
+                pointEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                focusQuotePair(key, true);
+                setTimeout(() => focusQuotePair(key, false), 1600);
+            }
         }
 
         function toggleLetterCompleted(letterId) {
@@ -1369,6 +1756,15 @@ Venez, Déterville, venez apprendre de moi à économiser les ressources de notr
         }
 
         // Chronomètre interactions
+        function switchTimerMode(mode) {
+            clearInterval(timerInterval);
+            timerRunning = false;
+            timerMode = mode;
+            timerSeconds = mode === 'prep30' ? 30 * 60 : 12 * 60;
+            updateTimerDOM();
+            renderCurrentView();
+        }
+
         function toggleTimer() {
             if (timerRunning) {
                 clearInterval(timerInterval);
@@ -1392,22 +1788,14 @@ Venez, Déterville, venez apprendre de moi à économiser les ressources de notr
         function resetTimer() {
             clearInterval(timerInterval);
             timerRunning = false;
-            timerSeconds = 12 * 60;
-            updateTimerDOM();
-            renderCurrentView();
-        }
-
-        function setPresetTimer(seconds) {
-            clearInterval(timerInterval);
-            timerRunning = false;
-            timerSeconds = seconds;
+            timerSeconds = timerMode === 'prep30' ? 30 * 60 : 12 * 60;
             updateTimerDOM();
             renderCurrentView();
         }
 
         function updateTimerDOM() {
             const badge = document.getElementById('header-timer-badge');
-            if (badge) badge.textContent = timerRunning ? formatTime(timerSeconds) : "Chrono 12'";
+            if (badge) badge.textContent = timerRunning ? formatTime(timerSeconds) : "Brouillon 30' & Oral 12'";
 
             const display = document.getElementById('chrono-display');
             const phaseEl = document.getElementById('chrono-phase');
@@ -1419,8 +1807,23 @@ Venez, Déterville, venez apprendre de moi à économiser les ressources de notr
             }
         }
 
-        function toggleChecklist(id) {
-            appState.checklist[id] = !appState.checklist[id];
+        function toggleAnyChecklist(id) {
+            if (timerMode === 'prep30') {
+                appState.prepChecklist[id] = !appState.prepChecklist[id];
+            } else {
+                appState.checklist[id] = !appState.checklist[id];
+            }
+            saveState();
+            renderCurrentView();
+        }
+
+        function saveUserDraft(val) {
+            appState.userDraftNotes = val;
+            saveState();
+        }
+
+        function clearUserDraft() {
+            appState.userDraftNotes = '';
             saveState();
             renderCurrentView();
         }
